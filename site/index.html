@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>actual-mcp — Self-Hosted Actual Budget MCP Server</title>
+  <meta name="description" content="Connect your self-hosted Actual Budget instance to Claude Desktop, Cursor, Google Gemini, and ChatGPT over Streamable HTTP with embedded OAuth 2.1 PKCE and 20 MCP tools.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="actual-mcp — Self-Hosted Actual Budget MCP Server">
+  <meta property="og:description" content="20 MCP tools, OAuth 2.1 PKCE + Dynamic Client Registration, Streamable HTTP, and one-click Vercel or Docker VPS deployment for Actual Budget.">
+  <meta property="og:image" content="./assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="./assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="./assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="./assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#tools">Tools</a></li>
+          <li><a href="#deployment">Deploy</a></li>
+          <li><a href="#setup">Setup</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp/wiki" target="_blank" rel="noopener noreferrer">Wiki</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <p class="eyebrow">
+            <span class="badge-dot" aria-hidden="true"></span>
+            Model Context Protocol &middot; Streamable HTTP &middot; OAuth 2.1
+          </p>
+          <h1 id="hero-heading">Connect your self-hosted Actual Budget to AI assistants</h1>
+          <p class="hero-lead">
+            A self-contained MCP server with 20 structured tools, embedded OAuth 2.1 PKCE + RFC 7591 Dynamic Client Registration, and one-click deployment to Vercel or Docker VPS.
+          </p>
+
+          <div class="hero-actions">
+            <a
+              class="btn btn-primary"
+              href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="16" height="16" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
+                <path d="M37.5274 0L75.0548 65H0L37.5274 0Z"/>
+              </svg>
+              Deploy with Vercel
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">
+              View on GitHub
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/PedroLiu1999/actual-mcp/wiki" target="_blank" rel="noopener noreferrer">
+              Read the Wiki
+            </a>
+          </div>
+
+          <div class="quickstart-box">
+            <div class="quickstart-header">
+              <span class="quickstart-title" id="quickstart-label">Docker / VPS interactive setup wizard</span>
+              <span class="copy">
+                <button
+                  type="button"
+                  class="copy-button"
+                  command="--copy"
+                  commandfor="hero-quickstart-cmd"
+                  aria-label="Copy Docker VPS setup command"
+                >
+                  <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                  <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+            <pre role="region" aria-labelledby="quickstart-label" tabindex="0"><code id="hero-quickstart-cmd">mkdir -p actual-mcp && cd actual-mcp && bash -c "$(curl -fsSL https://raw.githubusercontent.com/PedroLiu1999/actual-mcp/main/scripts/setup-wizard.sh)"</code></pre>
+          </div>
+        </div>
+
+        <aside class="hero-visual" aria-label="Server overview card">
+          <div class="hero-card">
+            <div class="hero-card-top">
+              <img
+                src="./assets/actual-mcp-symbol-app-icon.svg"
+                alt="actual-mcp symbol"
+                width="56"
+                height="56"
+                fetchpriority="high"
+              >
+              <div>
+                <p class="hero-card-title">actual-mcp</p>
+                <p class="hero-card-subtitle">Node.js &ge; 22 &middot; @actual-app/api</p>
+              </div>
+            </div>
+            <dl class="hero-stats">
+              <div class="stat-item">
+                <dt>MCP Tools</dt>
+                <dd>20</dd>
+              </div>
+              <div class="stat-item">
+                <dt>Transport</dt>
+                <dd>POST /mcp</dd>
+              </div>
+              <div class="stat-item">
+                <dt>Auth</dt>
+                <dd>OAuth 2.1 PKCE</dd>
+              </div>
+              <div class="stat-item">
+                <dt>Targets</dt>
+                <dd>Vercel &amp; Docker</dd>
+              </div>
+            </dl>
+            <div class="hero-clients" aria-label="Supported AI clients">
+              <span class="client-pill">Claude Desktop</span>
+              <span class="client-pill">Cursor</span>
+              <span class="client-pill">Google Gemini</span>
+              <span class="client-pill">ChatGPT</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section id="features" class="section" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="features-heading">Why actual-mcp</h2>
+          <p class="section-lead">Built for self-hosters who want full control over their financial data with modern MCP standards.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <h3>20 Structured MCP Tools</h3>
+            <p>10 read tools, 5 consolidated Deep Resource Facades with in-process name resolution, and 5 budget &amp; bank sync write tools with <code>readOnlyHint</code> and <code>destructiveHint</code> annotations.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>OAuth 2.1 PKCE + DCR</h3>
+            <p>Embedded OAuth 2.1 authorization server supporting PKCE and RFC 7591 Dynamic Client Registration. Approve grants on your own <code>/authorize</code> consent screen—no pre-shared secrets.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+            <h3>Streamable HTTP Transport</h3>
+            <p>Communicates over <code>POST /mcp</code> with coalesced sync freshness (<code>SYNC_TTL_SECONDS</code>) and structured JSON responses ready for remote AI assistants.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+            </div>
+            <h3>Dual Deployment Targets</h3>
+            <p>Deploy serverless in one click on Vercel with Upstash Redis, or run a single-user Docker container on your VPS behind a Cloudflare Tunnel.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 20-Tool Explorer -->
+    <section id="tools" class="section section-alt" aria-labelledby="tools-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="tools-heading">20-Tool Explorer</h2>
+          <p class="section-lead">Filter by category or search by tool name, description, or parameter. Expand any tool to inspect its parameters and safety hints.</p>
+        </div>
+
+        <div class="tools-controls">
+          <div class="filter-group" role="group" aria-label="Filter tools by category">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All <span class="count-pill">20</span></button>
+            <button type="button" class="filter-btn" data-filter="read" aria-pressed="false">Read <span class="count-pill">10</span></button>
+            <button type="button" class="filter-btn" data-filter="facade" aria-pressed="false">Deep Resource Facades <span class="count-pill">5</span></button>
+            <button type="button" class="filter-btn" data-filter="sync" aria-pressed="false">Budget &amp; Sync <span class="count-pill">5</span></button>
+          </div>
+
+          <search class="tool-search">
+            <label for="tool-search-input" class="visually-hidden">Search MCP tools</label>
+            <input
+              type="search"
+              id="tool-search-input"
+              placeholder="Search tools or parameters (e.g. aql, payee, carryover)..."
+              autocomplete="off"
+            >
+          </search>
+        </div>
+
+        <p class="tools-status" id="tools-status" role="status">Showing 20 of 20 tools</p>
+
+        <div class="tools-list" id="tools-list">
+          <noscript>
+            <p>Enable JavaScript to interactively filter and search the 20 MCP tools, or view the complete tool reference in the <a href="https://github.com/PedroLiu1999/actual-mcp#mcp-tools-reference">README</a>.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deployment Comparison -->
+    <section id="deployment" class="section" aria-labelledby="deployment-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="deployment-heading">Deployment Comparison</h2>
+          <p class="section-lead">Choose between zero-ops serverless hosting on Vercel or self-hosted Docker on your own VPS.</p>
+        </div>
+
+        <div class="deploy-grid">
+          <article class="card deploy-card reveal">
+            <div class="deploy-card-head">
+              <h3>Vercel Serverless + Upstash Redis</h3>
+              <span class="deploy-tag">Serverless</span>
+            </div>
+            <p>One-click deployment without provisioning a VPS or Docker host.</p>
+            <dl class="deploy-specs">
+              <div><dt>Token Store</dt><dd>Upstash Redis (auto-provisioned via Vercel Marketplace; <code>UPSTASH_REDIS_REST_*</code> or <code>KV_REST_API_*</code>)</dd></div>
+              <div><dt>Budget Cache</dt><dd>Ephemeral <code>/tmp</code> (<code>DATA_DIR</code> defaults to <code>/tmp</code>)</dd></div>
+              <div><dt>Public URL</dt><dd>Auto-derived from Vercel deployment URL</dd></div>
+              <div><dt>Sync Server</dt><dd>Requires a publicly reachable <code>https://</code> Actual Sync Server</dd></div>
+            </dl>
+            <div class="deploy-card-actions">
+              <a
+                class="btn btn-primary"
+                href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Deploy with Vercel</a>
+            </div>
+          </article>
+
+          <article class="card deploy-card reveal">
+            <div class="deploy-card-head">
+              <h3>Docker / VPS + Cloudflare Tunnel</h3>
+              <span class="deploy-tag">Self-Hosted</span>
+            </div>
+            <p>Single-user container running alongside <code>actual-server</code> and <code>cloudflared</code>.</p>
+            <dl class="deploy-specs">
+              <div><dt>Token Store</dt><dd>File-backed <code>oauth-tokens.json</code> in persistent <code>/data</code> volume</dd></div>
+              <div><dt>Budget Cache</dt><dd>Persistent <code>/data/budget-cache/</code> on host volume</dd></div>
+              <div><dt>Public URL</dt><dd>Configured via <code>PUBLIC_URL</code> routed through Cloudflare Tunnel</dd></div>
+              <div><dt>Sync Server</dt><dd>Connects locally via <code>http://host.docker.internal:5006</code></dd></div>
+            </dl>
+            <div class="deploy-card-actions">
+              <a class="btn btn-secondary" href="https://github.com/PedroLiu1999/actual-mcp#vps-deployment-guide" target="_blank" rel="noopener noreferrer">VPS Deployment Guide</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive AI Client Setup Switcher -->
+    <section id="setup" class="section section-alt" aria-labelledby="setup-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="setup-heading">AI Client Setup</h2>
+          <p class="section-lead">Connect your deployed <code>actual-mcp</code> server to any MCP-compatible assistant using OAuth 2.1 PKCE.</p>
+        </div>
+
+        <div class="tabs-wrapper">
+          <div class="tablist" role="tablist" aria-label="AI client setup instructions">
+            <button type="button" role="tab" id="tab-claude" aria-selected="true" tabindex="0">Claude Desktop</button>
+            <button type="button" role="tab" id="tab-cursor" aria-selected="false" tabindex="-1">Cursor</button>
+            <button type="button" role="tab" id="tab-gemini" aria-selected="false" tabindex="-1">Google Gemini</button>
+            <button type="button" role="tab" id="tab-chatgpt" aria-selected="false" tabindex="-1">ChatGPT</button>
+          </div>
+
+          <div class="tabpanels">
+            <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" tabindex="0">
+              <div class="panel-inner">
+                <h3>Connect Claude Desktop</h3>
+                <ol class="setup-steps">
+                  <li>Open Claude Desktop &rarr; <strong>Settings &rarr; Connectors</strong> (or Custom Connectors).</li>
+                  <li>Add a new remote MCP server pointing to your <code>/mcp</code> endpoint:</li>
+                </ol>
+                <div class="code-snippet">
+                  <div class="code-snippet-bar">
+                    <span>MCP Server URL</span>
+                    <span class="copy">
+                      <button type="button" class="copy-button" command="--copy" commandfor="claude-url" aria-label="Copy Claude MCP server URL">
+                        <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                  <pre role="region" aria-label="Claude MCP URL" tabindex="0"><code id="claude-url">https://actual-mcp.yourdomain.com/mcp</code></pre>
+                </div>
+                <p class="setup-note">Claude discovers OAuth metadata automatically, opens <code>/authorize</code> in your browser, and completes the PKCE exchange once you enter <code>OAUTH_ADMIN_PASSWORD</code>.</p>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" hidden="until-found">
+              <div class="panel-inner">
+                <h3>Connect Cursor</h3>
+                <ol class="setup-steps">
+                  <li>Add the remote Streamable HTTP server in <code>~/.cursor/mcp.json</code> or Cursor Settings &rarr; MCP:</li>
+                </ol>
+                <div class="code-snippet">
+                  <div class="code-snippet-bar">
+                    <span>~/.cursor/mcp.json</span>
+                    <span class="copy">
+                      <button type="button" class="copy-button" command="--copy" commandfor="cursor-config" aria-label="Copy Cursor mcp.json configuration">
+                        <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                  <pre role="region" aria-label="Cursor configuration" tabindex="0"><code id="cursor-config">{
+  "mcpServers": {
+    "actual-mcp": {
+      "url": "https://actual-mcp.yourdomain.com/mcp"
+    }
+  }
+}</code></pre>
+                </div>
+                <p class="setup-note">Cursor uses loopback OAuth callbacks (<code>http://localhost</code> / <code>http://127.0.0.1</code>), which are allowed by default with dynamic port matching per RFC 8252.</p>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-gemini" aria-labelledby="tab-gemini" hidden="until-found">
+              <div class="panel-inner">
+                <h3>Connect Google Gemini</h3>
+                <ol class="setup-steps">
+                  <li>Set <code>OAUTH_ALLOWED_REDIRECT_URIS</code> to include Google Gemini callback URIs (production, sandbox, test, and Vertex AI):</li>
+                </ol>
+                <div class="code-snippet">
+                  <div class="code-snippet-bar">
+                    <span>OAUTH_ALLOWED_REDIRECT_URIS</span>
+                    <span class="copy">
+                      <button type="button" class="copy-button" command="--copy" commandfor="gemini-uris" aria-label="Copy Google Gemini OAuth redirect URIs">
+                        <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                  <pre role="region" aria-label="Google Gemini redirect URIs" tabindex="0"><code id="gemini-uris">http://localhost,http://127.0.0.1,https://oauth-redirect.googleusercontent.com/r/,https://oauth-redirect.googleusercontent.com/a/,https://oauth-redirect-sandbox.googleusercontent.com/r/,https://oauth-redirect-sandbox.googleusercontent.com/a/,https://oauth-redirect-test.googleusercontent.com/r/,https://oauth-redirect-test.googleusercontent.com/a/,https://vertexaisearch.cloud.google.com/oauth-redirect</code></pre>
+                </div>
+                <p class="setup-note"><strong>Cloudflare WAF note:</strong> Google Gemini sends outbound MCP requests with <code>User-Agent: Google</code>. Ensure Cloudflare Bot Fight Mode does not challenge <code>/mcp</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code>, <code>/register</code>, or <code>/.well-known/*</code>.</p>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-chatgpt" aria-labelledby="tab-chatgpt" hidden="until-found">
+              <div class="panel-inner">
+                <h3>Connect ChatGPT</h3>
+                <ol class="setup-steps">
+                  <li>In ChatGPT &rarr; <strong>Settings &rarr; Connectors</strong> (Developer Mode), create a new MCP connector with your server URL:</li>
+                </ol>
+                <div class="code-snippet">
+                  <div class="code-snippet-bar">
+                    <span>MCP Server URL</span>
+                    <span class="copy">
+                      <button type="button" class="copy-button" command="--copy" commandfor="chatgpt-url" aria-label="Copy ChatGPT MCP server URL">
+                        <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                  <pre role="region" aria-label="ChatGPT MCP URL" tabindex="0"><code id="chatgpt-url">https://actual-mcp.yourdomain.com/mcp</code></pre>
+                </div>
+                <p class="setup-note">Include ChatGPT's OAuth callback URI in <code>OAUTH_ALLOWED_REDIRECT_URIS</code> (or select ChatGPT in <code>./scripts/setup-wizard.sh</code> to configure it automatically) and approve access on <code>/authorize</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section" aria-labelledby="architecture-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="architecture-heading">System Architecture</h2>
+          <p class="section-lead">End-to-end topology from AI assistants through OAuth 2.1 and Streamable HTTP to your self-hosted Actual Budget sync server.</p>
+        </div>
+
+        <figure class="arch-figure reveal">
+          <div class="arch-frame">
+            <img
+              src="./assets/architecture.svg"
+              alt="System architecture diagram showing AI assistants connecting via Cloudflare Tunnel to the actual-mcp container, embedded OAuth server, Streamable HTTP MCP transport, local SQLite budget cache, and self-hosted Actual Budget server."
+              width="960"
+              height="600"
+              loading="lazy"
+            >
+          </div>
+          <figcaption>
+            Figure 1: Topology across AI clients, OAuth 2.1 + PKCE discovery, Streamable HTTP (<code>POST /mcp</code>), Budget Cache, and Actual Budget Sync Server.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="./assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="./assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Wiki</h3>
+          <ul>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/wiki" target="_blank" rel="noopener noreferrer">Home</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/wiki/Vercel-Deployment" target="_blank" rel="noopener noreferrer">Vercel Deployment</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/wiki/VPS-Deployment" target="_blank" rel="noopener noreferrer">VPS Deployment</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/wiki/MCP-Tools" target="_blank" rel="noopener noreferrer">MCP Tools</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

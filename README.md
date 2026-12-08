@@ -13,11 +13,17 @@
 [![Model Context Protocol](https://img.shields.io/badge/MCP-Streamable%20HTTP-blueviolet.svg)](https://modelcontextprotocol.io/)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/pedroliu1999/actual-mcp)
 
+<br />
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
+
 </div>
 
 A self-contained Model Context Protocol (MCP) server that connects a self-hosted [Actual Budget](https://actualbudget.org/) instance to AI assistants, including Claude Desktop, Cursor, Google Gemini, and custom agents. The server communicates over Streamable HTTP (`POST /mcp`) and includes an embedded OAuth 2.1 server that supports PKCE and RFC 7591 dynamic client registration.
 
-Designed for single-user VPS deployments running `actual-server` and `cloudflared` (Cloudflare Tunnel), `actual-mcp` packages `@actual-app/api` (`loot-core`), a local SQLite budget cache, and the embedded OAuth server in one Docker container.
+Supports two deployment targets:
+- **Vercel Serverless**: One-click deployment using Upstash Redis for the persistent **Token Store** and distributed rate limiting, plus an ephemeral `/tmp` **Budget Cache** connected to your publicly reachable HTTPS **Sync Server**.
+- **Single-user Docker / VPS**: Runs alongside `actual-server` and `cloudflared` (Cloudflare Tunnel), packaging `@actual-app/api` (`loot-core`), a local `/data` volume, and the embedded OAuth server in one Docker container.
 
 ---
 
@@ -39,7 +45,7 @@ Designed for single-user VPS deployments running `actual-server` and `cloudflare
 | Tool | Description | Parameters |
 | :--- | :--- | :--- |
 | `list_accounts` | List all accounts in the target budget with ID, name, `offbudget` flag, `closed` flag, and current balance as a decimal amount. | `forceSync?` (`boolean`) |
-| `get_transactions` | Query transactions with enriched `accountName`, `categoryName`, and `payeeName` alongside IDs and decimal amounts. | `accountId?` (`string`), `startDate?` (`YYYY-MM-DD`), `endDate?` (`YYYY-MM-DD`), `categoryId?` (`string`), `payeeId?` (`string`), `searchText?` (`string`, case-insensitive match on payee or notes), `limit?` (`1..500`, default `100`), `forceSync?` (`boolean`) |
+| `get_transactions` | Query transactions with enriched `accountName`, `categoryName`, and `payeeName` alongside IDs and decimal amounts. Accepts human-readable names or UUIDs for filters. | `account?` / `accountId?` (`string`), `startDate?` (`YYYY-MM-DD`), `endDate?` (`YYYY-MM-DD`), `category?` / `categoryId?` (`string`), `payee?` / `payeeId?` (`string`), `searchText?` (`string`, case-insensitive match on payee or notes), `limit?` (`1..500`, default `100`), `forceSync?` (`boolean`) |
 | `get_spending_summary` | Aggregate transactions over a date range into a spending summary grouped by `'category'`, `'payee'`, or `'month'` with split transactions inlined. Excludes internal transfers and off-budget accounts by default. | `startDate` (`YYYY-MM-DD`, required), `endDate` (`YYYY-MM-DD`, required), `groupBy?` (`'category' \| 'payee' \| 'month'`, default `'category'`), `includeTransfers?` (`boolean`, default `false`), `includeOffBudget?` (`boolean`, default `false`), `forceSync?` (`boolean`) |
 | `run_aql_query` | Execute a validated, read-only AQL query against `@actual-app/api` and convert monetary fields to decimal amounts. | `table` (`'transactions' \| 'accounts' \| 'categories' \| 'category_groups' \| 'payees' \| 'schedules' \| 'rules'`), `filter?` (`object`), `select?` (`string \| Array<string \| object>`), `groupBy?` (`string \| string[]`), `orderBy?` (`string \| object \| Array`), `limit?` (`1..1000`, default `100`), `offset?` (`number`), `splits?` (`'inline' \| 'grouped' \| 'all'`, default `'inline'`), `forceSync?` (`boolean`) |
 | `list_categories` | List all category groups and their child categories (`id`, `name`, `group_id`, `is_income`, `hidden`). | `forceSync?` (`boolean`) |
@@ -73,9 +79,9 @@ Designed for single-user VPS deployments running `actual-server` and `cloudflare
 
 | Tool | Destructive | Description | Parameters |
 | :--- | :---: | :--- | :--- |
-| `set_budget_amount` | `false` | Update a category budgeted decimal amount or overspending carryover flag in a `YYYY-MM` budget month, returning `{ previous, updated }` states. | `month` (`YYYY-MM`, required), `categoryId` (`string`, required), `budgeted?` (`number`), `carryover?` (`boolean`) |
-| `run_bank_sync` | `false` | Trigger bank synchronization for a single account or for all linked accounts when `accountId` is omitted. Returns `{ updatedAccountIds, newTransactionsCount, matchedTransactionsCount, errors }`. | `accountId?` (`string`, min 1) |
-| `set_budget_carryover` | `false` | Set the overspending carryover flag for a category envelope in a budget month (`YYYY-MM`). When true, overspent category balance rolls into the next month. | `month` (`YYYY-MM`, required), `categoryId` (`string`, min 1, required), `carryover` (`boolean`, required) |
+| `set_budget_amount` | `false` | Update a category budgeted decimal amount or overspending carryover flag in a `YYYY-MM` budget month, returning `{ previous, updated }` states. | `month` (`YYYY-MM`, required), `category` / `categoryId` (`string`, name or UUID, required), `budgeted?` (`number`), `carryover?` (`boolean`) |
+| `run_bank_sync` | `false` | Trigger bank synchronization for a single account or for all linked accounts when omitted. Returns `{ updatedAccountIds, newTransactionsCount, matchedTransactionsCount, errors }`. | `account?` / `accountId?` (`string`, name or UUID) |
+| `set_budget_carryover` | `false` | Set the overspending carryover flag for a category envelope in a budget month (`YYYY-MM`). When true, overspent category balance rolls into the next month. | `month` (`YYYY-MM`, required), `category` / `categoryId` (`string`, name or UUID, required), `carryover` (`boolean`, required) |
 | `hold_budget_for_next_month` | `false` | Hold a decimal amount from the current month available budget for the next month. | `month` (`YYYY-MM`, required), `amount` (`number`, finite decimal amount, required) |
 | `reset_budget_hold` | `false` | Reset the budget hold for a month and return held funds to the available budget. | `month` (`YYYY-MM`, required) |
 
@@ -140,13 +146,16 @@ To configure environment variables manually, copy `.env.example` to `.env`. Alte
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `PUBLIC_URL` | Yes | - | Public HTTPS origin exposed by your Cloudflare Tunnel (for example, `https://actual-mcp.example.com`, without trailing slash). |
+| `PUBLIC_URL` | Yes (Docker) / Auto (Vercel) | - | Public HTTPS origin (for example, `https://actual-mcp.example.com`, without trailing slash). Auto-derived on Vercel from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` unless overridden for a custom domain. |
+| `LOGO_URL` | No | `${PUBLIC_URL}/logo.png` | Optional custom URL for the OAuth server and protected resource `logo_uri` metadata. |
 | `PORT` | No | `3000` | Port that the HTTP server listens on inside the container, mapped to host loopback in `docker-compose.yml`. |
 | `ACTUAL_MCP_VERSION` | No | `latest` | Image tag from GitHub Container Registry (`ghcr.io/pedroliu1999/actual-mcp`). |
-| `DATA_DIR` | Yes | `/data` | Path to the persistent directory storing `oauth-tokens.json` (token store) and `budget-cache/` (budget cache). |
+| `DATA_DIR` | Yes (Docker) / No (Vercel) | `/data` (Docker) / `/tmp` (Vercel) | Directory storing the **Budget Cache** (`budget-cache/`) and, in file-backed mode, `oauth-tokens.json`. |
 | `OAUTH_ADMIN_PASSWORD` | Yes | - | Admin passphrase required on the HTML consent page (`GET /authorize`) to approve an OAuth grant. |
-| `OAUTH_ALLOWED_REDIRECT_URIS` | No | `http://localhost,http://127.0.0.1` | Comma-separated list of allowed OAuth redirect URIs. Loopback ports match dynamically per RFC 8252. Default includes well-known Google callback endpoints. |
-| `ACTUAL_SERVER_URL` | Yes | - | URL of your self-hosted Actual Budget sync server (for example, `http://host.docker.internal:5006`). |
+| `OAUTH_ALLOWED_REDIRECT_URIS` | No | `http://localhost,http://127.0.0.1` | Comma-separated list of allowed OAuth redirect URIs. Loopback ports match dynamically per RFC 8252. Code default is strictly loopback; configure remote client callbacks (such as Google Gemini) explicitly. |
+| `UPSTASH_REDIS_REST_URL` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST URL for the Redis **Token Store** and distributed rate limiting (auto-provisioned via Vercel Marketplace). |
+| `UPSTASH_REDIS_REST_TOKEN` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST token paired with `UPSTASH_REDIS_REST_URL`. |
+| `ACTUAL_SERVER_URL` | Yes | - | URL of your self-hosted Actual Budget sync server (for example, `http://host.docker.internal:5006` in Docker or a public `https://` URL on Vercel). |
 | `ACTUAL_PASSWORD` | Yes | - | Password used to authenticate with your Actual Budget sync server. |
 | `ACTUAL_SYNC_ID` | Yes | - | Sync ID of the target budget. Find this in Actual Budget under *Settings → Show advanced settings → Sync ID*. |
 | `ACTUAL_ENCRYPTION_PASSWORD` | No | - | End-to-end encryption password for the target budget. Leave empty if unencrypted. |
@@ -271,7 +280,7 @@ curl -s https://actual-mcp.yourdomain.com/.well-known/oauth-authorization-server
 
 ## Connect AI assistants
 
-Once `https://actual-mcp.yourdomain.com` is accessible through your Cloudflare Tunnel:
+Once your server is live (either on Vercel at `https://<your-app>.vercel.app` or via Cloudflare Tunnel at `https://actual-mcp.yourdomain.com`):
 
 1. Add the MCP server URL in your AI client (such as Claude Desktop, Cursor, or Google Gemini):
    - **MCP server URL**: `https://actual-mcp.yourdomain.com/mcp`
@@ -303,9 +312,10 @@ npm run build
 
 ### Continuous integration
 
-Automated GitHub Actions workflows run on every pull request and push to `main`:
-- The CI pipeline ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs dependency installation (`npm ci`), TypeScript typecheck (`npm run typecheck`), the full Vitest test suite (`npm test`), and compilation (`npm run build`) on Node.js versions 22.x and 24.x.
-- The container publishing pipeline ([`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml)) builds and pushes multi-architecture (`linux/amd64`, `linux/arm64`) container images to GitHub Container Registry.
+Automated GitHub Actions workflows run on pushes, pull requests, and release tags:
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): Runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` across Node.js `22.x` and `24.x` on pushes to `main` or `v*.*.*` tags and pull requests targeting `main`.
+- **Container publishing** ([`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml)): Validates Docker builds on pull requests to `main`, and builds/pushes multi-architecture (`linux/amd64`, `linux/arm64`) images to GitHub Container Registry on `v*.*.*` tag pushes and manual `workflow_dispatch`.
+- **Release** ([`.github/workflows/release.yml`](.github/workflows/release.yml)): Publishes a GitHub Release with generated release notes when a `v*.*.*` tag is pushed.
 
 ---
 

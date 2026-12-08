@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
+import { SERVER_VERSION } from '../src/mcp/server.js';
 import type { AccountSummary, BudgetGateway, BudgetReadiness } from '../src/gateway/types.js';
 import { issueBearerToken } from './helpers/auth.js';
 import { FakeRedisClient } from './helpers/fakeRedis.js';
@@ -190,7 +191,7 @@ describe('HTTP application seam — stateless Streamable HTTP /mcp & list_accoun
     expect(res.body.jsonrpc).toBe('2.0');
     expect(res.body.id).toBe(1);
     expect(res.body.result.serverInfo.name).toBe('actual-mcp');
-    expect(res.body.result.serverInfo.version).toBe('1.1.0');
+    expect(res.body.result.serverInfo.version).toBe(SERVER_VERSION);
     expect(res.body.result.serverInfo.icons).toEqual([
       {
         src: expect.stringMatching(/^data:image\/png;base64,/),

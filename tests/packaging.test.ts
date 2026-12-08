@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
+import { SERVER_VERSION } from '../src/mcp/server.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -141,12 +142,12 @@ describe('Packaging & deployment artifacts', () => {
     expect(readme).toContain('PKCE');
   });
 
-  it('aligns version across package.json and src/mcp/server.ts to 1.1.0', () => {
-    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
-    expect(pkg.version).toBe('1.1.0');
-
-    const serverCode = fs.readFileSync(path.join(repoRoot, 'src/mcp/server.ts'), 'utf8');
-    expect(serverCode).toContain("version: '1.1.0'");
+  it('aligns version across package.json and src/mcp/server.ts', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as {
+      version: string;
+    };
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+/);
+    expect(SERVER_VERSION).toBe(pkg.version);
   });
 
   it('defines a GitHub Actions CI pipeline (.github/workflows/ci.yml) with typecheck, test, and build across supported Node versions', () => {

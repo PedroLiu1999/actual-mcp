@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
@@ -11,6 +12,10 @@ import {
   EntityResolutionError,
 } from '../gateway/resolver.js';
 import type { BudgetGateway, ManageTransactionsInput } from '../gateway/types.js';
+
+const require = createRequire(import.meta.url);
+const { version: SERVER_VERSION } = require('../../package.json') as { version: string };
+export { SERVER_VERSION };
 
 const isoDateSchema = z
   .string()
@@ -166,7 +171,7 @@ export function createMcpServer(budgetGateway: BudgetGateway, _publicUrl?: strin
   const server = new McpServer(
     {
       name: 'actual-mcp',
-      version: '1.1.0',
+      version: SERVER_VERSION,
       icons,
     },
     {

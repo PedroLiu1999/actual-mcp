@@ -19,7 +19,7 @@ The UUID shown in Actual Budget's advanced settings ("Sync ID") that uniquely id
 _Avoid_: Budget ID, File ID, Group ID
 
 **Budget Cache**:
-The local directory on disk (`dataDir`) where `@actual-app/api` stores the downloaded SQLite database and metadata for the Target Budget across syncs.
+The local filesystem directory where `@actual-app/api` stores the downloaded SQLite database and metadata for the Target Budget across syncs (persistent on container volumes, or ephemeral per warm instance in serverless deployments).
 _Avoid_: Local database, temp dir
 
 **Coalesced Sync**:
@@ -87,5 +87,5 @@ The built-in single-tenant OAuth 2.1 Authorization and Resource Server running i
 _Avoid_: External IdP, OAuth proxy
 
 **Token Store**:
-The persistent JSON file (`/data/oauth-tokens.json`) inside the container's data volume that stores issued access tokens, non-rotating refresh tokens, and dynamically registered client records across container restarts.
+The persistent storage backend for the Embedded OAuth Server that holds issued access tokens, non-rotating refresh tokens, dynamically registered client records, and in-flight authorization codes across restarts and serverless instances.
 _Avoid_: Session store, auth DB

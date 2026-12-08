@@ -129,9 +129,9 @@ vercel env add OAUTH_ALLOWED_REDIRECT_URIS production
 <h2 id="verify-deployment">Verify Deployment</h2>
 <ol><li>Check the health endpoint:</li></ol>
 <div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s https://&lt;your-app&gt;.vercel.app/healthz | jq .</code></pre></div>
-<ol><li>Check OAuth metadata discovery:</li></ol>
+<ol start="2"><li>Check OAuth metadata discovery:</li></ol>
 <div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s https://&lt;your-app&gt;.vercel.app/.well-known/oauth-authorization-server | jq .</code></pre></div>
-<ol><li>Connect your AI client to <code>https://&lt;your-app&gt;.vercel.app/mcp</code> following <a href="./connecting-ai-clients.html">Connecting AI Clients</a>.</li></ol>
+<ol start="3"><li>Connect your AI client to <code>https://&lt;your-app&gt;.vercel.app/mcp</code> following <a href="./connecting-ai-clients.html">Connecting AI Clients</a>.</li></ol>
       </article>
       <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./quick-start-docker-vps.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Quick Start: Docker / VPS</span></a><a class="docs-page-link docs-page-link--next" href="./connecting-ai-clients.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Connecting AI Clients</span></a></nav>
     </main>

@@ -378,6 +378,8 @@ function parseMarkdown(markdown) {
         }
       }
 
+      const startNum = isOrdered ? Number.parseInt(listMatch[2], 10) : 1;
+      const startAttr = isOrdered && startNum > 1 ? ` start="${startNum}"` : "";
       const lis = items
         .map((item) => {
           const subHtml =
@@ -387,7 +389,7 @@ function parseMarkdown(markdown) {
           return `<li>${renderInline(item.text)}${subHtml}</li>`;
         })
         .join("");
-      html.push(`<${tag}>${lis}</${tag}>`);
+      html.push(`<${tag}${startAttr}>${lis}</${tag}>`);
       continue;
     }
 

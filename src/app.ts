@@ -13,16 +13,20 @@ import type {
   OAuthMetadata,
   OAuthProtectedResourceMetadata,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
+import { Redis } from '@upstash/redis';
 import express, { type Express } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, type Store } from 'express-rate-limit';
 import {
   EmbeddedOAuthProvider,
   SUPPORTED_TOKEN_ENDPOINT_AUTH_METHODS,
 } from './auth/provider.js';
+import { RedisRateLimitStore } from './auth/rateLimitStore.js';
+import { RedisTokenStore, type RedisClient } from './auth/redisTokenStore.js';
 import {
   extractCandidateRedirectUris,
   normalizeRegistrationBody,
 } from './auth/registration.js';
+import { FileTokenStore } from './auth/tokenStore.js';
 import type { AppConfig } from './config.js';
 import type { BudgetGateway } from './gateway/types.js';
 import { BRAND_ICON_DATA_URI } from './mcp/icon.js';
@@ -31,14 +35,16 @@ import { createMcpServer } from './mcp/server.js';
 export interface CreateAppOptions {
   config: AppConfig;
   budgetGateway: BudgetGateway;
+  redisClient?: RedisClient;
 }
 
-export function createTokenRateLimiter() {
+export function createTokenRateLimiter(store?: Store) {
   return rateLimit({
     windowMs: 60 * 1000,
     max: 30,
     standardHeaders: true,
     legacyHeaders: false,
+    ...(store ? { store } : {}),
   });
 }
 
@@ -79,6 +85,7 @@ export function sanitizeClientMetadata(record: unknown): {
 export function createApp({
   config,
   budgetGateway,
+  redisClient,
 }: CreateAppOptions): Express {
   const app = express();
   app.set('trust proxy', 1);
@@ -92,16 +99,35 @@ export function createApp({
 
   const publicHostname = new URL(config.PUBLIC_URL).hostname;
   const allowedHosts = Array.from(
-    new Set([publicHostname, 'localhost', '127.0.0.1', '[::1]']),
+    new Set([
+      publicHostname,
+      ...(config.VERCEL_URL ? [config.VERCEL_URL] : []),
+      'localhost',
+      '127.0.0.1',
+      '[::1]',
+    ]),
   );
 
   app.use(hostHeaderValidation(allowedHosts));
   app.use(express.json());
 
+  const activeRedisClient: RedisClient | undefined =
+    redisClient ??
+    (config.UPSTASH_REDIS_REST_URL && config.UPSTASH_REDIS_REST_TOKEN
+      ? new Redis({
+          url: config.UPSTASH_REDIS_REST_URL,
+          token: config.UPSTASH_REDIS_REST_TOKEN,
+        })
+      : undefined);
+
+  const tokenStore = activeRedisClient
+    ? new RedisTokenStore(activeRedisClient)
+    : new FileTokenStore(config.DATA_DIR);
+
   const issuerUrl = new URL(config.PUBLIC_URL);
   const resourceServerUrl = new URL(`${config.PUBLIC_URL}/mcp`);
   const scopesSupported = ['mcp:tools'];
-  const oauthProvider = new EmbeddedOAuthProvider(config);
+  const oauthProvider = new EmbeddedOAuthProvider(config, tokenStore);
   const logoUrl = config.LOGO_URL ?? `${config.PUBLIC_URL}/logo.png`;
 
   const oauthMetadata: OAuthMetadata = {
@@ -166,11 +192,15 @@ export function createApp({
     metadataHandler(oauthMetadata),
   );
 
+  const createRateLimitStore = (prefix: string): Store | undefined =>
+    activeRedisClient ? new RedisRateLimitStore({ redis: activeRedisClient, prefix }) : undefined;
+
   const authorizePostLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     standardHeaders: true,
     legacyHeaders: false,
+    ...(activeRedisClient ? { store: createRateLimitStore('rl:authorize:') } : {}),
   });
 
   app.post('/authorize', authorizePostLimiter);
@@ -180,14 +210,15 @@ export function createApp({
     max: 5,
     standardHeaders: true,
     legacyHeaders: false,
+    ...(activeRedisClient ? { store: createRateLimitStore('rl:register:') } : {}),
   });
 
   app.post('/register', registerPostLimiter);
 
-  const tokenPostLimiter = createTokenRateLimiter();
+  const tokenPostLimiter = createTokenRateLimiter(createRateLimitStore('rl:token:'));
   app.post('/token', tokenPostLimiter);
 
-  const revokePostLimiter = createTokenRateLimiter();
+  const revokePostLimiter = createTokenRateLimiter(createRateLimitStore('rl:revoke:'));
   app.post('/revoke', revokePostLimiter);
 
   app.use('/authorize', express.urlencoded({ extended: false }), (req, _res, next) => {

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Quick Start: Docker / VPS — actual-mcp Docs</title>
+  <meta name="description" content="Deploy actual-mcp on a VPS or home server with Docker Compose, the interactive setup wizard, and Cloudflare Tunnel.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Quick Start: Docker / VPS — actual-mcp Docs">
+  <meta property="og:description" content="Deploy actual-mcp on a VPS or home server with Docker Compose, the interactive setup wizard, and Cloudflare Tunnel.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/quick-start-docker-vps.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html" aria-current="page">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="quick-start-docker-vps">Quick Start: Docker / VPS</h1>
+<p>Run <code>actual-mcp</code> as a single self-contained Docker container alongside your self-hosted Actual Budget Sync Server (<code>actual-server</code>) and Cloudflare Tunnel (<code>cloudflared</code>).</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ol><li><strong>Docker &amp; Docker Compose v2</strong> installed on your VPS or home server.</li><li><strong>Actual Budget Sync Server</strong> (<code>actual-server</code>) running and reachable (typically on port <code>5006</code>).</li><li><strong>Budget Sync ID</strong>: In Actual Budget, open <strong>Settings → Show advanced settings → Sync ID</strong> and copy the UUID.</li><li><strong>Public HTTPS Tunnel</strong>: A Cloudflare Tunnel (<code>cloudflared</code>) or reverse proxy to expose <code>127.0.0.1:3000</code> over <code>https://</code> (required for remote AI clients and OAuth 2.1).</li></ol>
+<hr>
+<h2 id="option-1-interactive-setup-wizard-recommended">Option 1: Interactive Setup Wizard (Recommended)</h2>
+<p>You do not need to clone the repository. Run the interactive wizard in a dedicated directory:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">mkdir -p actual-mcp &amp;&amp; cd actual-mcp &amp;&amp; bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/PedroLiu1999/actual-mcp/main/scripts/setup-wizard.sh)&quot;</code></pre></div>
+<p>The wizard walks you through every step:</p>
+<ol><li>Downloads <code>docker-compose.yml</code> and creates the persistent <code>./data</code> directory.</li><li>Configures <code>PUBLIC_URL</code> and the host loopback <code>PORT</code> (default <code>3000</code>).</li><li>Prompts for <code>OAUTH_ADMIN_PASSWORD</code> to protect the <code>/authorize</code> consent screen.</li><li>Lets you select your AI clients (<strong>Google Gemini</strong>, <strong>Claude</strong>, <strong>Cursor</strong>, <strong>ChatGPT / OpenAI</strong>, or <strong>Custom</strong>) and populates <code>OAUTH_ALLOWED_REDIRECT_URIS</code>.</li><li>Configures <code>ACTUAL_SERVER_URL</code>, <code>ACTUAL_PASSWORD</code>, <code>ACTUAL_SYNC_ID</code>, and optional <code>ACTUAL_ENCRYPTION_PASSWORD</code>.</li><li>Pulls <code>ghcr.io/pedroliu1999/actual-mcp:latest</code> and starts the container (<code>docker compose up -d</code>).</li><li>Verifies both local (<code>http://127.0.0.1:3000/healthz</code>) and public (<code>${PUBLIC_URL}/healthz</code>) health endpoints.</li><li>Prints tailored connection instructions for each selected AI client.</li></ol>
+<hr>
+<h2 id="option-2-manual-docker-compose-setup">Option 2: Manual Docker Compose Setup</h2>
+<h3 id="1-clone-the-repository-and-create-data">1. Clone the repository and create <code>./data</code></h3>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">git clone https://github.com/PedroLiu1999/actual-mcp.git
+cd actual-mcp
+mkdir -p data
+cp .env.example .env</code></pre></div>
+<h3 id="2-configure-env">2. Configure <code>.env</code></h3>
+<p>Edit <code>.env</code> and set the required values:</p>
+<ul><li><code>PUBLIC_URL</code>: Your public HTTPS origin without a trailing slash (e.g. <code>https://actual-mcp.yourdomain.com</code>).</li><li><code>OAUTH_ADMIN_PASSWORD</code>: A strong passphrase for the browser OAuth consent screen.</li><li><code>OAUTH_ALLOWED_REDIRECT_URIS</code>: Comma-separated allowed redirect URIs (see <a href="./connecting-ai-clients.html">Connecting AI Clients</a>).</li><li><code>ACTUAL_SERVER_URL</code>:<ul><li>If <code>actual-server</code> runs on the same VPS host (e.g. <code>127.0.0.1:5006:5006</code>), use <code>http://host.docker.internal:5006</code>. <code>docker-compose.yml</code> automatically maps <code>host.docker.internal</code> to <code>host-gateway</code>.</li><li>If <code>actual-server</code> uses HTTPS with a self-signed certificate, connect over local HTTP via <code>host.docker.internal</code> or mount your CA certificate and set <code>NODE_EXTRA_CA_CERTS</code>.</li></ul></li><li><code>ACTUAL_PASSWORD</code>: Password for your Actual Budget Sync Server.</li><li><code>ACTUAL_SYNC_ID</code>: UUID of your Target Budget.</li><li><code>ACTUAL_ENCRYPTION_PASSWORD</code>: Optional end-to-end encryption password (leave empty if unencrypted).</li></ul>
+<h3 id="3-start-the-container">3. Start the container</h3>
+<p>Pull and run the prebuilt multi-arch image (<code>linux/amd64</code>, <code>linux/arm64</code>) from GitHub Container Registry:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">docker compose pull
+docker compose up -d</code></pre></div>
+<p>Or build locally from source:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">docker compose up -d --build</code></pre></div>
+<hr>
+<h2 id="verify-healthz">Verify <code>/healthz</code></h2>
+<p>Check that the container is healthy and the Target Budget has downloaded and synced:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s http://127.0.0.1:3000/healthz | jq .</code></pre></div>
+<p>Expected response:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;targetBudget&quot;: {
+    &quot;ready&quot;: true,
+    &quot;lastSyncedAt&quot;: &quot;2026-11-04T18:00:00.000Z&quot;
+  }
+}</code></pre></div>
+<hr>
+<h2 id="expose-over-https-with-cloudflare-tunnel">Expose Over HTTPS with Cloudflare Tunnel</h2>
+<p><code>docker-compose.yml</code> binds strictly to <code>127.0.0.1:${PORT:-3000}:3000</code>, so <code>actual-mcp</code> is never exposed directly on your VPS&#39;s public IP. Route traffic through <code>cloudflared</code>:</p>
+<h3 id="option-a-cloudflare-zero-trust-dashboard">Option A: Cloudflare Zero Trust Dashboard</h3>
+<ol><li>Open <strong>Cloudflare Zero Trust Dashboard → Networks → Tunnels</strong>.</li><li>Select your tunnel → <strong>Configure → Public Hostname → Add a public hostname</strong>.</li><li>Set:<ul><li><strong>Subdomain</strong>: <code>actual-mcp</code></li><li><strong>Domain</strong>: <code>yourdomain.com</code></li><li><strong>Service Type</strong>: <code>HTTP</code></li><li><strong>URL</strong>: <code>127.0.0.1:3000</code> (or <code>host.docker.internal:3000</code> if <code>cloudflared</code> runs in Docker)</li></ul></li></ol>
+<h3 id="option-b-local-etccloudflaredconfigyml">Option B: Local <code>/etc/cloudflared/config.yml</code></h3>
+<p>Add an ingress rule above the catch-all <code>http_status:404</code> rule:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">yaml</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-yaml">ingress:
+  - hostname: actual-mcp.yourdomain.com
+    service: http://127.0.0.1:3000
+  - service: http_status:404</code></pre></div>
+<p>Then create the DNS route and restart <code>cloudflared</code>:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">cloudflared tunnel route dns &lt;your-tunnel-name&gt; actual-mcp.yourdomain.com
+sudo systemctl restart cloudflared</code></pre></div>
+<blockquote><p><strong>Important (Cloudflare WAF / Bot Fight Mode):</strong> Google Gemini sends outbound MCP requests with <code>User-Agent: Google</code>. Ensure Cloudflare Bot Fight Mode or custom WAF rules do <strong>not</strong> present CAPTCHA or JavaScript challenges on <code>/mcp</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code>, <code>/register</code>, or <code>/.well-known/*</code>.</p></blockquote>
+<p>Verify external OAuth discovery over HTTPS:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s https://actual-mcp.yourdomain.com/.well-known/oauth-protected-resource | jq .
+curl -s https://actual-mcp.yourdomain.com/.well-known/oauth-authorization-server | jq .</code></pre></div>
+<hr>
+<h2 id="updating-backups">Updating &amp; Backups</h2>
+<h3 id="updating-to-a-newer-version">Updating to a newer version</h3>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">cd actual-mcp
+docker compose pull
+docker compose up -d</code></pre></div>
+<p>To pin a specific release tag instead of <code>latest</code>, set <code>ACTUAL_MCP_VERSION=0.1.0</code> (matching a tag on <a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a>) in <code>.env</code>.</p>
+<h3 id="backing-up-persistent-data">Backing up persistent data</h3>
+<p>All container state lives in <code>./data</code> (mounted to <code>/data</code> inside the container):</p>
+<ul><li><code>./data/oauth-tokens.json</code>: Registered OAuth clients, access tokens, and refresh tokens.</li><li><code>./data/budget-cache/</code>: Local SQLite Budget Cache downloaded from your Sync Server.</li></ul>
+<p>Back up <code>./data/oauth-tokens.json</code> and <code>.env</code> so AI clients do not need to re-authorize after a server migration.</p>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./index.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Documentation Home</span></a><a class="docs-page-link docs-page-link--next" href="./deploy-on-vercel.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Deploy on Vercel</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-level-2"><a href="#option-1-interactive-setup-wizard-recommended">Option 1: Interactive Setup Wizard (Recommended)</a></li><li class="toc-level-2"><a href="#option-2-manual-docker-compose-setup">Option 2: Manual Docker Compose Setup</a></li><li class="toc-level-3"><a href="#1-clone-the-repository-and-create-data">1. Clone the repository and create ./data</a></li><li class="toc-level-3"><a href="#2-configure-env">2. Configure .env</a></li><li class="toc-level-3"><a href="#3-start-the-container">3. Start the container</a></li><li class="toc-level-2"><a href="#verify-healthz">Verify /healthz</a></li><li class="toc-level-2"><a href="#expose-over-https-with-cloudflare-tunnel">Expose Over HTTPS with Cloudflare Tunnel</a></li><li class="toc-level-3"><a href="#option-a-cloudflare-zero-trust-dashboard">Option A: Cloudflare Zero Trust Dashboard</a></li><li class="toc-level-3"><a href="#option-b-local-etccloudflaredconfigyml">Option B: Local /etc/cloudflared/config.yml</a></li><li class="toc-level-2"><a href="#updating-backups">Updating &amp; Backups</a></li><li class="toc-level-3"><a href="#updating-to-a-newer-version">Updating to a newer version</a></li><li class="toc-level-3"><a href="#backing-up-persistent-data">Backing up persistent data</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

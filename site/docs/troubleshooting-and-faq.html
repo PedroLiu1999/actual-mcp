@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Troubleshooting &amp; FAQ — actual-mcp Docs</title>
+  <meta name="description" content="Common setup issues, OAuth redirect errors, Actual Budget sync debugging, and Vercel serverless tips.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Troubleshooting &amp; FAQ — actual-mcp Docs">
+  <meta property="og:description" content="Common setup issues, OAuth redirect errors, Actual Budget sync debugging, and Vercel serverless tips.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/troubleshooting-and-faq.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html" aria-current="page">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="troubleshooting-faq">Troubleshooting &amp; FAQ</h1>
+<h2 id="oauth-ai-client-connection-issues">OAuth &amp; AI Client Connection Issues</h2>
+<h3 id="invalidredirecturi-or-redirect-uri-rejected-during-register-or-authorize"><code>invalid_redirect_uri</code> or redirect URI rejected during <code>/register</code> or <code>/authorize</code></h3>
+<ul><li><strong>Cause</strong>: The AI client&#39;s <code>redirect_uri</code> is not covered by <code>OAUTH_ALLOWED_REDIRECT_URIS</code>.</li><li><strong>Fix</strong>:<ul><li>Check your server logs—<code>actual-mcp</code> logs incoming <code>/register</code> payloads and rejected redirect URIs.</li><li>Add the client&#39;s callback URI (or prefix ending in <code>/</code>, e.g. <code>https://oauth-redirect.googleusercontent.com/r/</code>) to <code>OAUTH_ALLOWED_REDIRECT_URIS</code>.</li><li>Non-loopback URIs <strong>must</strong> use <code>https://</code>. Loopback URIs (<code>http://localhost</code>, <code>http://127.0.0.1</code>) match any port automatically.</li><li>Restart the container (<code>docker compose up -d</code>) or redeploy on Vercel after updating the env var.</li></ul></li></ul>
+<h3 id="google-gemini-fails-to-connect-through-cloudflare-tunnel">Google Gemini fails to connect through Cloudflare Tunnel</h3>
+<ul><li><strong>Cause</strong>: Cloudflare Bot Fight Mode or WAF rules are challenging requests with <code>User-Agent: Google</code>.</li><li><strong>Fix</strong>: Add a WAF skip rule in Cloudflare for <code>/mcp</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code>, <code>/register</code>, and <code>/.well-known/*</code> so CAPTCHA or JS challenges are not served to Google&#39;s MCP fetcher.</li></ul>
+<h3 id="429-too-many-requests-on-authorize-register-or-token"><code>429 Too Many Requests</code> on <code>/authorize</code>, <code>/register</code>, or <code>/token</code></h3>
+<ul><li><strong>Cause</strong>: Built-in rate limiting triggered (<code>10</code> requests/15m on <code>POST /authorize</code>, <code>5</code> requests/15m on <code>POST /register</code>, <code>30</code> requests/1m on <code>POST /token</code> and <code>POST /revoke</code>).</li><li><strong>Fix</strong>: Wait for the rate-limit window to reset (check <code>RateLimit-Reset</code> response header). On Vercel/Redis, keys are prefixed with <code>rl:authorize:</code>, <code>rl:register:</code>, <code>rl:token:</code>, and <code>rl:revoke:</code>.</li></ul>
+<hr>
+<h2 id="actual-budget-sync-encryption-issues">Actual Budget Sync &amp; Encryption Issues</h2>
+<h3 id="targetbudgetready-is-false-or-startup-fails-connecting-to-actualserverurl"><code>targetBudget.ready</code> is <code>false</code> or startup fails connecting to <code>ACTUAL_SERVER_URL</code></h3>
+<ul><li><strong>Docker / VPS</strong>: ``<code>bash docker compose exec actual-mcp node -e &quot;fetch(process.env.ACTUAL_SERVER_URL).then(r =&gt; console.log(r.status)).catch(console.error)&quot; </code>``<ul><li>Verify <code>actual-server</code> is running and reachable from the container:</li><li>If <code>actual-server</code> is bound to <code>127.0.0.1:5006</code> on the host, set <code>ACTUAL_SERVER_URL=http://host.docker.internal:5006</code>.</li><li>If <code>actual-server</code> uses HTTPS with a self-signed cert, connect over local HTTP via <code>host.docker.internal</code> or mount the CA cert and set <code>NODE_EXTRA_CA_CERTS</code>.</li></ul></li><li><strong>Vercel</strong>:<ul><li><code>http://localhost</code> and <code>http://host.docker.internal</code> are unreachable from Vercel&#39;s cloud runtime. <code>ACTUAL_SERVER_URL</code> <strong>must</strong> be a publicly reachable <code>https://</code> URL (e.g. via Cloudflare Tunnel).</li></ul></li></ul>
+<h3 id="wrong-actualsyncid-or-actualencryptionpassword">Wrong <code>ACTUAL_SYNC_ID</code> or <code>ACTUAL_ENCRYPTION_PASSWORD</code></h3>
+<ul><li><strong>Verify Sync ID</strong>: In Actual Budget, go to <strong>Settings → Show advanced settings → Sync ID</strong> (it is a UUID, not the budget display name).</li><li><strong>Encrypted Budgets</strong>: If your budget uses end-to-end encryption, <code>ACTUAL_ENCRYPTION_PASSWORD</code> must be set. On Vercel&#39;s one-click deploy, <code>ACTUAL_ENCRYPTION_PASSWORD</code> is not prompted upfront—add it in <strong>Vercel Project Settings → Environment Variables</strong> and redeploy.</li></ul>
+<hr>
+<h2 id="vercel-specific-issues">Vercel-Specific Issues</h2>
+<h3 id="startup-error-upstash-redis-credentials-are-required-on-vercel">Startup error: <code>Upstash Redis credentials ... are required on Vercel</code></h3>
+<ul><li><strong>Cause</strong>: Neither <code>UPSTASH_REDIS_REST_URL</code>/<code>UPSTASH_REDIS_REST_TOKEN</code> nor <code>KV_REST_API_URL</code>/<code>KV_REST_API_TOKEN</code> is configured.</li><li><strong>Fix</strong>: Attach Upstash Redis from the Vercel Marketplace (<code>vercel install upstash</code>) and redeploy.</li></ul>
+<h3 id="first-tool-call-after-idle-is-slower-cold-start">First tool call after idle is slower (Cold Start)</h3>
+<ul><li><strong>Cause</strong>: <code>api/index.ts</code> lazily initializes the Budget Gateway on first invocation and downloads the Target Budget into ephemeral <code>/tmp/budget-cache</code>.</li><li><strong>Behavior</strong>: Subsequent calls on the warm instance reuse <code>/tmp/budget-cache</code> within <code>SYNC_TTL_SECONDS</code> (default <code>30s</code>).</li></ul>
+<hr>
+<h2 id="docker-permissions-debugging">Docker Permissions &amp; Debugging</h2>
+<h3 id="volume-permission-errors-on-data">Volume permission errors on <code>./data</code></h3>
+<ul><li><strong>Cause</strong>: The container cannot write to <code>./data/oauth-tokens.json</code> or <code>./data/budget-cache</code>.</li><li><strong>Fix</strong>: Ensure <code>./data</code> exists and is writable by the container user (<code>mkdir -p data &amp;&amp; chmod 755 data</code>, or adjust ownership to match the container UID).</li></ul>
+<h3 id="checking-healthz-and-container-logs">Checking <code>/healthz</code> and container logs</h3>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash"># Check local health endpoint
+curl -s http://127.0.0.1:3000/healthz | jq .
+
+# Follow container logs
+docker compose logs -f actual-mcp</code></pre></div>
+<p>Healthy <code>/healthz</code> output:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;targetBudget&quot;: {
+    &quot;ready&quot;: true,
+    &quot;lastSyncedAt&quot;: &quot;2026-11-04T18:00:00.000Z&quot;
+  }
+}</code></pre></div>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./architecture-and-security.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Architecture &amp; Security</span></a><span></span></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#oauth-ai-client-connection-issues">OAuth &amp; AI Client Connection Issues</a></li><li class="toc-level-3"><a href="#invalidredirecturi-or-redirect-uri-rejected-during-register-or-authorize">invalid_redirect_uri or redirect URI rejected during /register or /authorize</a></li><li class="toc-level-3"><a href="#google-gemini-fails-to-connect-through-cloudflare-tunnel">Google Gemini fails to connect through Cloudflare Tunnel</a></li><li class="toc-level-3"><a href="#429-too-many-requests-on-authorize-register-or-token">429 Too Many Requests on /authorize, /register, or /token</a></li><li class="toc-level-2"><a href="#actual-budget-sync-encryption-issues">Actual Budget Sync &amp; Encryption Issues</a></li><li class="toc-level-3"><a href="#targetbudgetready-is-false-or-startup-fails-connecting-to-actualserverurl">targetBudget.ready is false or startup fails connecting to ACTUAL_SERVER_URL</a></li><li class="toc-level-3"><a href="#wrong-actualsyncid-or-actualencryptionpassword">Wrong ACTUAL_SYNC_ID or ACTUAL_ENCRYPTION_PASSWORD</a></li><li class="toc-level-2"><a href="#vercel-specific-issues">Vercel-Specific Issues</a></li><li class="toc-level-3"><a href="#startup-error-upstash-redis-credentials-are-required-on-vercel">Startup error: Upstash Redis credentials ... are required on Vercel</a></li><li class="toc-level-3"><a href="#first-tool-call-after-idle-is-slower-cold-start">First tool call after idle is slower (Cold Start)</a></li><li class="toc-level-2"><a href="#docker-permissions-debugging">Docker Permissions &amp; Debugging</a></li><li class="toc-level-3"><a href="#volume-permission-errors-on-data">Volume permission errors on ./data</a></li><li class="toc-level-3"><a href="#checking-healthz-and-container-logs">Checking /healthz and container logs</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Configuration Reference — actual-mcp Docs</title>
+  <meta name="description" content="All environment variables, defaults, and security recommendations for actual-mcp.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Configuration Reference — actual-mcp Docs">
+  <meta property="og:description" content="All environment variables, defaults, and security recommendations for actual-mcp.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/configuration-reference.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html" aria-current="page">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="configuration-reference">Configuration Reference</h1>
+<p><code>actual-mcp</code> validates all environment variables at startup using Zod (<code>src/config.ts</code>). Invalid or missing required variables fail fast with a descriptive <code>Invalid startup configuration</code> error.</p>
+<hr>
+<h2 id="complete-environment-variable-table">Complete Environment Variable Table</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Variable</th><th style="text-align:center">Required</th><th style="text-align:left">Default</th><th style="text-align:left">Description &amp; Example</th></tr></thead><tbody><tr><td style="text-align:left"><code>PUBLIC_URL</code></td><td style="text-align:center"><strong>Yes</strong> (Docker)&lt;br&gt;Auto (Vercel)</td><td style="text-align:left">—</td><td style="text-align:left">Public HTTPS origin without a trailing slash (e.g. <code>https://actual-mcp.example.com</code>). Your MCP endpoint is <code>${PUBLIC_URL}/mcp</code>. Auto-derived on Vercel from <code>VERCEL_PROJECT_PRODUCTION_URL</code> / <code>VERCEL_URL</code> unless overridden for a custom domain.</td></tr><tr><td style="text-align:left"><code>LOGO_URL</code></td><td style="text-align:center">No</td><td style="text-align:left"><code>${PUBLIC_URL}/logo.png</code></td><td style="text-align:left">Custom URL for OAuth server and protected resource <code>logo_uri</code> metadata.</td></tr><tr><td style="text-align:left"><code>PORT</code></td><td style="text-align:center">No</td><td style="text-align:left"><code>3000</code></td><td style="text-align:left">Port (<code>1–65535</code>) the HTTP server listens on inside the container. <code>docker-compose.yml</code> binds <code>127.0.0.1:${PORT:-3000}:3000</code>.</td></tr><tr><td style="text-align:left"><code>ACTUAL_MCP_VERSION</code></td><td style="text-align:center">No</td><td style="text-align:left"><code>latest</code></td><td style="text-align:left">Docker image tag from <code>ghcr.io/pedroliu1999/actual-mcp</code> (used by <code>docker-compose.yml</code>, e.g. <code>0.1.0</code>).</td></tr><tr><td style="text-align:left"><code>DATA_DIR</code></td><td style="text-align:center"><strong>Yes</strong> (Docker)&lt;br&gt;No (Vercel)</td><td style="text-align:left"><code>/data</code> (Docker)&lt;br&gt;<code>/tmp</code> (Vercel)</td><td style="text-align:left">Directory storing <code>budget-cache/</code> and (in file-backed mode) <code>oauth-tokens.json</code>.</td></tr><tr><td style="text-align:left"><code>OAUTH_ADMIN_PASSWORD</code></td><td style="text-align:center"><strong>Yes</strong></td><td style="text-align:left">—</td><td style="text-align:left">Admin passphrase prompted on the HTML consent screen (<code>GET /authorize</code>) to approve an OAuth grant.</td></tr><tr><td style="text-align:left"><code>OAUTH_ALLOWED_REDIRECT_URIS</code></td><td style="text-align:center">No</td><td style="text-align:left"><code>http://localhost,http://127.0.0.1</code></td><td style="text-align:left">Comma-separated list of allowed OAuth redirect URIs. Loopback hosts match any ephemeral port per RFC 8252. Non-loopback URIs must use <code>https://</code>; trailing slashes match subpath prefixes.</td></tr><tr><td style="text-align:left"><code>UPSTASH_REDIS_REST_URL</code></td><td style="text-align:center"><strong>Yes</strong> (Vercel)&lt;br&gt;No (Docker)</td><td style="text-align:left">—</td><td style="text-align:left">Upstash Redis REST URL for the Redis Token Store and distributed rate limiting. <code>KV_REST_API_URL</code> (from Vercel Marketplace) is also accepted automatically.</td></tr><tr><td style="text-align:left"><code>UPSTASH_REDIS_REST_TOKEN</code></td><td style="text-align:center"><strong>Yes</strong> (Vercel)&lt;br&gt;No (Docker)</td><td style="text-align:left">—</td><td style="text-align:left">Upstash Redis REST token paired with <code>UPSTASH_REDIS_REST_URL</code>. <code>KV_REST_API_TOKEN</code> is also accepted automatically.</td></tr><tr><td style="text-align:left"><code>ACTUAL_SERVER_URL</code></td><td style="text-align:center"><strong>Yes</strong></td><td style="text-align:left">—</td><td style="text-align:left">URL of your self-hosted Actual Budget Sync Server (e.g. <code>http://host.docker.internal:5006</code> in Docker or <code>https://actual.example.com</code> on Vercel). Trailing slash is stripped.</td></tr><tr><td style="text-align:left"><code>ACTUAL_PASSWORD</code></td><td style="text-align:center"><strong>Yes</strong></td><td style="text-align:left">—</td><td style="text-align:left">Password used to authenticate with your Actual Budget Sync Server.</td></tr><tr><td style="text-align:left"><code>ACTUAL_SYNC_ID</code></td><td style="text-align:center"><strong>Yes</strong></td><td style="text-align:left">—</td><td style="text-align:left">Sync ID (UUID) of the Target Budget (<em>Settings → Show advanced settings → Sync ID</em>).</td></tr><tr><td style="text-align:left"><code>ACTUAL_ENCRYPTION_PASSWORD</code></td><td style="text-align:center">No</td><td style="text-align:left">—</td><td style="text-align:left">End-to-end encryption password for the Target Budget. Leave empty if unencrypted.</td></tr><tr><td style="text-align:left"><code>SYNC_TTL_SECONDS</code></td><td style="text-align:center">No</td><td style="text-align:left"><code>30</code></td><td style="text-align:left">Coalesced Sync freshness window in seconds (<code>&gt;= 0</code>) for read tools. Set to <code>0</code> to sync on every read.</td></tr></tbody></table></div>
+<hr>
+<h2 id="vercel-injected-variables">Vercel-Injected Variables</h2>
+<p>When running on Vercel (<code>VERCEL=1</code> or <code>VERCEL=true</code>), <code>src/config.ts</code> automatically reads:</p>
+<ul><li><code>VERCEL_ENV</code>, <code>VERCEL_PROJECT_PRODUCTION_URL</code>, and <code>VERCEL_URL</code> to derive <code>PUBLIC_URL</code> (if <code>PUBLIC_URL</code> is unset).</li><li><code>KV_REST_API_URL</code> / <code>KV_REST_API_TOKEN</code> as fallbacks for <code>UPSTASH_REDIS_REST_URL</code> / <code>UPSTASH_REDIS_REST_TOKEN</code>.</li></ul>
+<hr>
+<h2 id="security-best-practices">Security Best Practices</h2>
+<ol><li><strong>Use a strong <code>OAUTH_ADMIN_PASSWORD</code></strong>: Anyone with this passphrase can approve an OAuth grant on <code>/authorize</code>. Use a unique, high-entropy passphrase.</li><li><strong>Keep <code>OAUTH_ALLOWED_REDIRECT_URIS</code> minimal</strong>: Only include redirect URIs for AI clients you actually use. Non-loopback URIs are strictly enforced to use <code>https://</code>.</li><li><strong>Never expose Docker port <code>3000</code> publicly</strong>: Keep <code>127.0.0.1:${PORT:-3000}:3000</code> in <code>docker-compose.yml</code> and terminate TLS via Cloudflare Tunnel or a reverse proxy.</li><li><strong>Protect <code>.env</code> and <code>./data/oauth-tokens.json</code></strong>: Set restrictive permissions (<code>chmod 600 .env</code>) and never commit <code>.env</code> to version control.</li><li><strong>Prefer Redis in multi-instance or serverless setups</strong>: If <code>UPSTASH_REDIS_REST_URL</code> and <code>UPSTASH_REDIS_REST_TOKEN</code> are both set, <code>actual-mcp</code> uses Redis for both OAuth tokens and rate limiting—even in Docker.</li></ol>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./connecting-ai-clients.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Connecting AI Clients</span></a><a class="docs-page-link docs-page-link--next" href="./mcp-tools-reference.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">MCP Tools Reference</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#complete-environment-variable-table">Complete Environment Variable Table</a></li><li class="toc-level-2"><a href="#vercel-injected-variables">Vercel-Injected Variables</a></li><li class="toc-level-2"><a href="#security-best-practices">Security Best Practices</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

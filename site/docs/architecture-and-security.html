@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Architecture &amp; Security — actual-mcp Docs</title>
+  <meta name="description" content="Streamable HTTP transport, embedded OAuth 2.1 PKCE server, single-budget FIFO mutex, and Architecture Decision Records.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Architecture &amp; Security — actual-mcp Docs">
+  <meta property="og:description" content="Streamable HTTP transport, embedded OAuth 2.1 PKCE server, single-budget FIFO mutex, and Architecture Decision Records.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/architecture-and-security.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html" aria-current="page">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="architecture-security">Architecture &amp; Security</h1>
+<p><code>actual-mcp</code> is a self-contained Express + TypeScript application that bridges <code>@actual-app/api</code> (<code>loot-core</code>) and AI assistants over <strong>Streamable HTTP</strong> (<code>POST /mcp</code>), protected by an <strong>Embedded OAuth 2.1 Server</strong>.</p>
+<hr>
+<h2 id="high-level-architecture">High-Level Architecture</h2>
+<p><img class="docs-diagram" src="../assets/architecture.svg" alt="actual-mcp Architecture" loading="lazy"></p>
+<hr>
+<h2 id="transport-streamable-http-post-mcp">Transport: Streamable HTTP (<code>POST /mcp</code>)</h2>
+<ul><li>Every MCP request is handled statelessly per request via <code>StreamableHTTPServerTransport</code> (<code>enableJsonResponse: true</code>, <code>sessionIdGenerator: undefined</code>), making it compatible with both long-running Docker containers and Vercel serverless functions.</li><li><code>GET /mcp</code> and <code>DELETE /mcp</code> return <code>405 Method Not Allowed</code> with a JSON-RPC <code>-32000</code> error payload.</li><li>All <code>POST /mcp</code> requests require a valid OAuth 2.1 Bearer token (<code>requireBearerAuth</code>) advertising <code>/.well-known/oauth-protected-resource/mcp</code>.</li></ul>
+<hr>
+<h2 id="embedded-oauth-21-server">Embedded OAuth 2.1 Server</h2>
+<p><code>actual-mcp</code> embeds a single-tenant OAuth 2.1 Authorization &amp; Resource Server using <code>@modelcontextprotocol/sdk</code>&#39;s <code>mcpAuthRouter</code>:</p>
+<ul><li><strong>Discovery Endpoints</strong>:<ul><li><code>GET /.well-known/oauth-protected-resource</code> and <code>/.well-known/oauth-protected-resource/mcp</code></li><li><code>GET /.well-known/oauth-authorization-server</code></li></ul></li><li><strong>Dynamic Client Registration (<code>POST /register</code>)</strong>: Implements RFC 7591 and normalizes client formatting quirks (singular <code>redirect_uri</code>, comma-separated lists, <code>scopes</code> arrays, empty URL fields). Supports <code>none</code> (public PKCE), <code>client_secret_post</code>, and <code>client_secret_basic</code>.</li><li><strong>PKCE (<code>S256</code>) &amp; Consent (<code>GET / POST /authorize</code>)</strong>: Requires <code>S256</code> code challenge and validates <code>OAUTH_ADMIN_PASSWORD</code> on the HTML consent screen.</li><li><strong>Strict Redirect URI Allowlist</strong>: <code>isAllowedRedirectUri()</code> enforces <code>https://</code> for all non-loopback URIs, allows dynamic ports on <code>http://localhost</code> and <code>http://127.0.0.1</code> (RFC 8252), and supports prefix matching when an allowed URI ends with <code>/</code> (e.g. Google Gemini and ChatGPT callbacks).</li><li><strong>Token Lifetimes</strong>:<ul><li><strong>Access Token</strong>: <code>3600</code> seconds (1 hour).</li><li><strong>Refresh Token</strong>: <code>365</code> days (<code>31536000</code> seconds) with sliding expiration and non-rotating refresh semantics so AI clients stay connected across restarts.</li></ul></li></ul>
+<hr>
+<h2 id="token-store-rate-limiting">Token Store &amp; Rate Limiting</h2>
+<p><code>actual-mcp</code> selects the storage backend automatically based on environment variables:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Backend</th><th style="text-align:left">Used When</th><th style="text-align:left">Token Store</th><th style="text-align:left">Rate Limiting</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Upstash Redis</strong></td><td style="text-align:left"><code>UPSTASH_REDIS_REST_URL</code> + <code>UPSTASH_REDIS_REST_TOKEN</code> (or <code>KV_REST_API_*</code>) are set (required on Vercel)</td><td style="text-align:left"><code>RedisTokenStore</code> (<code>src/auth/redisTokenStore.ts</code>)</td><td style="text-align:left">Distributed <code>RedisRateLimitStore</code> (<code>src/auth/rateLimitStore.ts</code>)</td></tr><tr><td style="text-align:left"><strong>File-Backed</strong></td><td style="text-align:left">Docker / VPS without Redis</td><td style="text-align:left"><code>FileTokenStore</code> (<code>${DATA_DIR}/oauth-tokens.json</code>)</td><td style="text-align:left">In-memory <code>express-rate-limit</code> store</td></tr></tbody></table></div>
+<h3 id="endpoint-rate-limits-srcappts">Endpoint Rate Limits (<code>src/app.ts</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Endpoint</th><th style="text-align:left">Window</th><th style="text-align:center">Max Requests</th><th style="text-align:left">Redis Key Prefix</th></tr></thead><tbody><tr><td style="text-align:left"><code>POST /authorize</code></td><td style="text-align:left">15 minutes</td><td style="text-align:center"><code>10</code></td><td style="text-align:left"><code>rl:authorize:</code></td></tr><tr><td style="text-align:left"><code>POST /register</code></td><td style="text-align:left">15 minutes</td><td style="text-align:center"><code>5</code></td><td style="text-align:left"><code>rl:register:</code></td></tr><tr><td style="text-align:left"><code>POST /token</code></td><td style="text-align:left">1 minute</td><td style="text-align:center"><code>30</code></td><td style="text-align:left"><code>rl:token:</code></td></tr><tr><td style="text-align:left"><code>POST /revoke</code></td><td style="text-align:left">1 minute</td><td style="text-align:center"><code>30</code></td><td style="text-align:left"><code>rl:revoke:</code></td></tr></tbody></table></div>
+<h3 id="http-security-hardening">HTTP Security Hardening</h3>
+<ul><li><code>hostHeaderValidation</code> restricts incoming <code>Host</code> headers to <code>PUBLIC_URL</code>&#39;s hostname, <code>VERCEL_URL</code> (if set), <code>localhost</code>, <code>127.0.0.1</code>, and <code>[::1]</code>.</li><li>Security headers set on every response: <code>X-Frame-Options: DENY</code>, <code>Content-Security-Policy: frame-ancestors &#39;none&#39;</code>, and <code>X-Content-Type-Options: nosniff</code>.</li></ul>
+<hr>
+<h2 id="single-budget-mutex-coalesced-sync-cache">Single-Budget Mutex &amp; Coalesced Sync Cache</h2>
+<p>Because <code>@actual-app/api</code> maintains a single global SQLite connection per process:</p>
+<ul><li>All gateway operations serialize through a <strong>FIFO async mutex</strong> (<code>src/gateway/actualBudgetGateway.ts</code>) so concurrent MCP tool calls never corrupt the local SQLite state.</li><li><strong>Coalesced Sync</strong>: Read tools reuse the local <code>budget-cache/</code> if synced within <code>SYNC_TTL_SECONDS</code> (default <code>30s</code>), unless <code>forceSync: true</code> is passed. Write tools always sync immediately before and after mutating.</li><li><strong>Vercel Serverless</strong>: <code>api/index.ts</code> initializes the Budget Gateway lazily on first request and caches into <code>/tmp/budget-cache</code> for the lifetime of the warm serverless instance.</li></ul>
+<hr>
+<h2 id="architecture-decision-records-adrs">Architecture Decision Records (ADRs)</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">ADR</th><th style="text-align:left">Title</th></tr></thead><tbody><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0001-embedded-single-tenant-oauth.md" target="_blank" rel="noopener noreferrer">ADR 0001</a></td><td style="text-align:left">Embedded Single-Tenant OAuth 2.1 Server for Gemini Connector</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0002-single-budget-mutex-and-cache.md" target="_blank" rel="noopener noreferrer">ADR 0002</a></td><td style="text-align:left">Single-Budget FIFO Mutex and Local Budget Cache</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0003-container-image-distribution-and-ci.md" target="_blank" rel="noopener noreferrer">ADR 0003</a></td><td style="text-align:left">Container Image Distribution and CI/CD Pipeline</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0004-extended-mcp-tool-suite.md" target="_blank" rel="noopener noreferrer">ADR 0004</a></td><td style="text-align:left">Extended MCP Tool Suite for Budget Lifecycle and Bank Sync</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0005-schedules-and-rules-mcp-tools.md" target="_blank" rel="noopener noreferrer">ADR 0005</a></td><td style="text-align:left">Schedules and Rules MCP Tools Suite</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0006-public-client-pkce-oauth.md" target="_blank" rel="noopener noreferrer">ADR 0006</a></td><td style="text-align:left">Public Client PKCE OAuth and Explicit Redirect Allowlist</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0007-dynamic-client-registration.md" target="_blank" rel="noopener noreferrer">ADR 0007</a></td><td style="text-align:left">RFC 7591 Dynamic Client Registration and Well-Known Callback Allowlist Defaults</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0008-confidential-and-public-client-oauth.md" target="_blank" rel="noopener noreferrer">ADR 0008</a></td><td style="text-align:left">Support Both Public and Confidential Clients in Dynamic Client Registration</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0009-explicit-env-redirect-allowlist-and-registration-resilience.md" target="_blank" rel="noopener noreferrer">ADR 0009</a></td><td style="text-align:left">Explicit Environment Redirect Allowlist, Google Base Matching, and Registration Normalization</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0010-consolidated-resource-facades.md" target="_blank" rel="noopener noreferrer">ADR 0010</a></td><td style="text-align:left">Consolidated Deep Resource Facades for Agent Ergonomics</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0011-query-and-budget-entity-resolution.md" target="_blank" rel="noopener noreferrer">ADR 0011</a></td><td style="text-align:left">In-Process Entity Resolution Across Query and Budget Seams</td></tr><tr><td style="text-align:left"><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/docs/adr/0012-vercel-serverless-deployment-and-redis-token-store.md" target="_blank" rel="noopener noreferrer">ADR 0012</a></td><td style="text-align:left">Vercel Serverless Deployment, Redis Token Store, and Ephemeral Budget Cache</td></tr></tbody></table></div>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./mcp-tools-reference.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">MCP Tools Reference</span></a><a class="docs-page-link docs-page-link--next" href="./troubleshooting-and-faq.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Troubleshooting &amp; FAQ</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#high-level-architecture">High-Level Architecture</a></li><li class="toc-level-2"><a href="#transport-streamable-http-post-mcp">Transport: Streamable HTTP (POST /mcp)</a></li><li class="toc-level-2"><a href="#embedded-oauth-21-server">Embedded OAuth 2.1 Server</a></li><li class="toc-level-2"><a href="#token-store-rate-limiting">Token Store &amp; Rate Limiting</a></li><li class="toc-level-3"><a href="#endpoint-rate-limits-srcappts">Endpoint Rate Limits (src/app.ts)</a></li><li class="toc-level-3"><a href="#http-security-hardening">HTTP Security Hardening</a></li><li class="toc-level-2"><a href="#single-budget-mutex-coalesced-sync-cache">Single-Budget Mutex &amp; Coalesced Sync Cache</a></li><li class="toc-level-2"><a href="#architecture-decision-records-adrs">Architecture Decision Records (ADRs)</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

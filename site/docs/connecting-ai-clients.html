@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Connecting AI Clients — actual-mcp Docs</title>
+  <meta name="description" content="Connect Claude Desktop, Cursor, Google Gemini, ChatGPT, and custom MCP clients over Streamable HTTP and OAuth 2.1.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Connecting AI Clients — actual-mcp Docs">
+  <meta property="og:description" content="Connect Claude Desktop, Cursor, Google Gemini, ChatGPT, and custom MCP clients over Streamable HTTP and OAuth 2.1.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/connecting-ai-clients.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html" aria-current="page">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="connecting-ai-clients">Connecting AI Clients</h1>
+<p><code>actual-mcp</code> exposes a single Streamable HTTP MCP endpoint at:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">text</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-text">https://&lt;your-actual-mcp-domain&gt;/mcp</code></pre></div>
+<p>Authentication is handled by the <strong>Embedded OAuth Server</strong> using <strong>OAuth 2.1</strong>, <strong>PKCE (<code>S256</code>)</strong>, and <strong>RFC 7591 Dynamic Client Registration</strong> (<code>POST /register</code>).</p>
+<hr>
+<h2 id="how-the-oauth-21-flow-works">How the OAuth 2.1 Flow Works</h2>
+<ol><li><strong>Discovery</strong>: Your AI client fetches <code>/.well-known/oauth-protected-resource</code> (or <code>/.well-known/oauth-protected-resource/mcp</code>) and <code>/.well-known/oauth-authorization-server</code>.</li><li><strong>Dynamic Client Registration (DCR)</strong>: Clients that support RFC 7591 call <code>POST /register</code> to obtain a <code>client_id</code> (and optionally <code>client_secret</code> for confidential clients). Clients can also connect directly as public PKCE clients without pre-registration.</li><li><strong>Redirect URI Validation</strong>: Every <code>redirect_uri</code> is checked against <code>OAUTH_ALLOWED_REDIRECT_URIS</code>:<ul><li><strong>Loopback (<code>http://localhost</code>, <code>http://127.0.0.1</code>)</strong>: Matches any ephemeral port per RFC 8252.</li><li><strong>Non-loopback URIs</strong>: Must use <code>https://</code>. Trailing slashes (e.g. <code>https://oauth-redirect.googleusercontent.com/r/</code>) match any subpath under that prefix.</li></ul></li><li><strong>Consent Screen (<code>GET /authorize</code>)</strong>: Your browser opens the consent screen showing the requesting <code>client_id</code> and scope (<code>mcp:tools</code>). Enter your <code>OAUTH_ADMIN_PASSWORD</code> and click <strong>Approve Access</strong>.</li><li><strong>Token Exchange (<code>POST /token</code>)</strong>: The client exchanges the authorization code + PKCE <code>code_verifier</code> for an access token (<code>3600s</code> TTL) and a non-rotating refresh token (<code>365d</code> sliding TTL).</li></ol>
+<hr>
+<h2 id="client-setup-guides">Client Setup Guides</h2>
+<h3 id="google-gemini-connected-apps-vertex-ai">Google Gemini (Connected Apps / Vertex AI)</h3>
+<ol><li>Ensure <code>OAUTH_ALLOWED_REDIRECT_URIS</code> includes all Google Gemini callback prefixes:</li></ol>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">text</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-text">https://oauth-redirect.googleusercontent.com/r/,https://oauth-redirect.googleusercontent.com/a/,https://oauth-redirect-sandbox.googleusercontent.com/r/,https://oauth-redirect-sandbox.googleusercontent.com/a/,https://oauth-redirect-test.googleusercontent.com/r/,https://oauth-redirect-test.googleusercontent.com/a/,https://vertexaisearch.cloud.google.com/oauth-redirect</code></pre></div>
+<ol><li>In Google Gemini, add a custom MCP connector with URL <code>https://&lt;your-domain&gt;/mcp</code>.</li><li>Gemini automatically registers via <code>POST /register</code> and opens <code>/authorize</code> in your browser.</li><li>Enter your <code>OAUTH_ADMIN_PASSWORD</code> and approve access.</li></ol>
+<blockquote><p><strong>Cloudflare Tip:</strong> Google Gemini sends requests with <code>User-Agent: Google</code>. Make sure Cloudflare Bot Fight Mode or WAF does not challenge <code>/mcp</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code>, <code>/register</code>, or <code>/.well-known/*</code>.</p></blockquote>
+<hr>
+<h3 id="claude-desktop-claudeai">Claude Desktop &amp; Claude.ai</h3>
+<h4 id="option-a-claudeai-remote-mcp-connector">Option A: Claude.ai Remote MCP Connector</h4>
+<ol><li>Add <code>https://claude.ai/api/mcp/auth_callback</code> to <code>OAUTH_ALLOWED_REDIRECT_URIS</code>.</li><li>In Claude.ai <strong>Settings → Connectors → Add custom connector</strong>, enter:<ul><li><strong>URL</strong>: <code>https://&lt;your-domain&gt;/mcp</code></li></ul></li><li>Complete the browser OAuth consent prompt with <code>OAUTH_ADMIN_PASSWORD</code>.</li></ol>
+<h4 id="option-b-claude-desktop-via-mcp-remote-local-loopback">Option B: Claude Desktop via <code>mcp-remote</code> (Local Loopback)</h4>
+<p>If connecting from Claude Desktop via <code>mcp-remote</code>, ensure <code>http://localhost,http://127.0.0.1</code> are in <code>OAUTH_ALLOWED_REDIRECT_URIS</code> (included by default) and add to <code>claude_desktop_config.json</code>:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;actual-budget&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;mcp-remote&quot;, &quot;https://&lt;your-domain&gt;/mcp&quot;]
+    }
+  }
+}</code></pre></div>
+<hr>
+<h3 id="cursor">Cursor</h3>
+<ol><li>Ensure <code>http://localhost,http://127.0.0.1</code> are in <code>OAUTH_ALLOWED_REDIRECT_URIS</code> (included by default).</li><li>In Cursor <strong>Settings → Tools &amp; MCP → Add Custom MCP</strong>, configure the Streamable HTTP server in <code>~/.cursor/mcp.json</code>:</li></ol>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;actual-budget&quot;: {
+      &quot;url&quot;: &quot;https://&lt;your-domain&gt;/mcp&quot;
+    }
+  }
+}</code></pre></div>
+<ol><li>Click <strong>Connect</strong> / <strong>Authenticate</strong> in Cursor, then approve access in the browser with <code>OAUTH_ADMIN_PASSWORD</code>.</li></ol>
+<hr>
+<h3 id="chatgpt-openai-custom-gpts">ChatGPT / OpenAI Custom GPTs</h3>
+<ol><li>Add the OpenAI callback prefixes to <code>OAUTH_ALLOWED_REDIRECT_URIS</code>:</li></ol>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">text</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-text">https://chatgpt.com/aip/,https://chat.openai.com/aip/</code></pre></div>
+<p>If you have a specific Custom GPT callback URL (e.g. <code>https://chatgpt.com/aip/g-&lt;id&gt;/oauth/callback</code>), you can also include it explicitly.</p>
+<ol><li>In ChatGPT <strong>Settings → Connectors</strong> (or Custom GPT Actions / MCP), enter <code>https://&lt;your-domain&gt;/mcp</code>.</li><li>Approve the OAuth consent prompt using <code>OAUTH_ADMIN_PASSWORD</code>.</li></ol>
+<hr>
+<h3 id="custom-mcp-clients">Custom MCP Clients</h3>
+<p>Any MCP client supporting <strong>Streamable HTTP</strong> (<code>POST /mcp</code>) and <strong>OAuth 2.1 + PKCE (<code>S256</code>)</strong> can connect:</p>
+<ol><li>Point the client to <code>https://&lt;your-domain&gt;/mcp</code>.</li><li>Add the client&#39;s callback URL to <code>OAUTH_ALLOWED_REDIRECT_URIS</code> (must be <code>https://</code> unless <code>http://localhost</code> or <code>http://127.0.0.1</code>).</li><li>Supported token endpoint auth methods (<code>token_endpoint_auth_methods_supported</code>):<ul><li><code>none</code> (public PKCE client)</li><li><code>client_secret_post</code></li><li><code>client_secret_basic</code></li></ul></li><li>Scope: <code>mcp:tools</code>.</li></ol>
+<hr>
+<h2 id="combined-oauthallowedredirecturis-example">Combined <code>OAUTH_ALLOWED_REDIRECT_URIS</code> Example</h2>
+<p>If you use multiple clients (local loopback + Gemini + Claude + ChatGPT), combine them as a comma-separated list:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">text</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-text">http://localhost,http://127.0.0.1,https://oauth-redirect.googleusercontent.com/r/,https://oauth-redirect.googleusercontent.com/a/,https://oauth-redirect-sandbox.googleusercontent.com/r/,https://oauth-redirect-sandbox.googleusercontent.com/a/,https://oauth-redirect-test.googleusercontent.com/r/,https://oauth-redirect-test.googleusercontent.com/a/,https://vertexaisearch.cloud.google.com/oauth-redirect,https://claude.ai/api/mcp/auth_callback,https://chatgpt.com/aip/,https://chat.openai.com/aip/</code></pre></div>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./deploy-on-vercel.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Deploy on Vercel</span></a><a class="docs-page-link docs-page-link--next" href="./configuration-reference.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Configuration Reference</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#how-the-oauth-21-flow-works">How the OAuth 2.1 Flow Works</a></li><li class="toc-level-2"><a href="#client-setup-guides">Client Setup Guides</a></li><li class="toc-level-3"><a href="#google-gemini-connected-apps-vertex-ai">Google Gemini (Connected Apps / Vertex AI)</a></li><li class="toc-level-3"><a href="#claude-desktop-claudeai">Claude Desktop &amp; Claude.ai</a></li><li class="toc-level-3"><a href="#cursor">Cursor</a></li><li class="toc-level-3"><a href="#chatgpt-openai-custom-gpts">ChatGPT / OpenAI Custom GPTs</a></li><li class="toc-level-3"><a href="#custom-mcp-clients">Custom MCP Clients</a></li><li class="toc-level-2"><a href="#combined-oauthallowedredirecturis-example">Combined OAUTH_ALLOWED_REDIRECT_URIS Example</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

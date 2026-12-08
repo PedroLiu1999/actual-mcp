@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>Deploy on Vercel — actual-mcp Docs</title>
+  <meta name="description" content="Deploy actual-mcp to Vercel Serverless with Upstash Redis for OAuth token storage and rate limiting.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Deploy on Vercel — actual-mcp Docs">
+  <meta property="og:description" content="Deploy actual-mcp to Vercel Serverless with Upstash Redis for OAuth token storage and rate limiting.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/deploy-on-vercel.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html" aria-current="page">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="deploy-on-vercel">Deploy on Vercel</h1>
+<p>Deploy <code>actual-mcp</code> to Vercel&#39;s serverless platform with <strong>Upstash Redis</strong> for persistent OAuth state and distributed rate limiting—no VPS or Docker host required for the MCP server itself.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ol><li><strong>Publicly Reachable HTTPS Actual Sync Server</strong>:<ul><li><code>ACTUAL_SERVER_URL</code> <strong>must</strong> be reachable over <code>https://</code> from Vercel&#39;s serverless runtime (e.g., a hosted Actual instance or your own <code>actual-server</code> exposed via Cloudflare Tunnel).</li><li>Private addresses such as <code>http://localhost:5006</code> or <code>http://host.docker.internal:5006</code> will <strong>not</strong> work on Vercel.</li></ul></li><li><strong>Budget Sync ID</strong>: Found in Actual Budget under <strong>Settings → Show advanced settings → Sync ID</strong>.</li><li><strong>Vercel Account</strong> with access to the Vercel Marketplace (for the free-tier Upstash Redis integration).</li></ol>
+<hr>
+<h2 id="option-1-one-click-deploy-with-vercel">Option 1: One-Click Deploy with Vercel</h2>
+<p>Click the button below to clone the repository, attach Upstash Redis automatically, and configure required environment variables:</p>
+<p><a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&amp;project-name=actual-mcp&amp;repository-name=actual-mcp&amp;stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&amp;env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS" target="_blank" rel="noopener noreferrer"><img src="https://vercel.com/button" alt="Deploy with Vercel" loading="lazy"></a></p>
+<p>During setup:</p>
+<ol><li>Attach the <strong>Upstash Redis</strong> integration when prompted (this automatically sets <code>UPSTASH_REDIS_REST_URL</code> / <code>UPSTASH_REDIS_REST_TOKEN</code>, or <code>KV_REST_API_URL</code> / <code>KV_REST_API_TOKEN</code>—both naming conventions are accepted).</li><li>Fill in the prompted environment variables:<ul><li><code>ACTUAL_SERVER_URL</code>: Public <code>https://</code> URL of your Actual Sync Server.</li><li><code>ACTUAL_PASSWORD</code>: Password for your Actual Sync Server.</li><li><code>ACTUAL_SYNC_ID</code>: UUID of your Target Budget.</li><li><code>OAUTH_ADMIN_PASSWORD</code>: Strong passphrase for the <code>/authorize</code> consent screen.</li><li><code>OAUTH_ALLOWED_REDIRECT_URIS</code>: Comma-separated allowed OAuth redirect URIs (see <a href="./connecting-ai-clients.html">Connecting AI Clients</a>).</li></ul></li><li><em>(Optional)</em> If your budget uses end-to-end encryption, add <code>ACTUAL_ENCRYPTION_PASSWORD</code> in <strong>Vercel Project Settings → Environment Variables</strong> after import and redeploy.</li></ol>
+<hr>
+<h2 id="option-2-manual-vercel-cli-deployment">Option 2: Manual Vercel CLI Deployment</h2>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">git clone https://github.com/PedroLiu1999/actual-mcp.git
+cd actual-mcp
+npm install
+npx vercel link
+npx vercel install upstash</code></pre></div>
+<p>Configure environment variables via <code>vercel env add</code>:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">vercel env add ACTUAL_SERVER_URL production
+vercel env add ACTUAL_PASSWORD production
+vercel env add ACTUAL_SYNC_ID production
+vercel env add OAUTH_ADMIN_PASSWORD production
+vercel env add OAUTH_ALLOWED_REDIRECT_URIS production
+# Optional if budget is encrypted:
+# vercel env add ACTUAL_ENCRYPTION_PASSWORD production</code></pre></div>
+<p>Deploy to production:</p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">npx vercel --prod</code></pre></div>
+<hr>
+<h2 id="vercel-environment-behavior">Vercel Environment Behavior</h2>
+<ul><li><strong><code>PUBLIC_URL</code> (Auto-derived)</strong>: Leave <code>PUBLIC_URL</code> unset on Vercel unless you bind a custom domain. <code>src/config.ts</code> automatically derives <code>PUBLIC_URL</code> from <code>VERCEL_PROJECT_PRODUCTION_URL</code> (in production) or <code>VERCEL_URL</code> (in preview deployments).</li><li><strong><code>DATA_DIR</code> (Auto-defaults to <code>/tmp</code>)</strong>: Leave <code>DATA_DIR</code> unset on Vercel. When <code>VERCEL=1</code> or <code>VERCEL=true</code>, <code>DATA_DIR</code> automatically resolves to <code>/tmp</code>, placing the Budget Cache at <code>/tmp/budget-cache</code>.</li><li><strong>Upstash Redis</strong>: Required on Vercel. Startup validation fails if neither <code>UPSTASH_REDIS_REST_URL</code>/<code>UPSTASH_REDIS_REST_TOKEN</code> nor <code>KV_REST_API_URL</code>/<code>KV_REST_API_TOKEN</code> is present.</li><li><strong>Function Configuration (<code>vercel.json</code>)</strong>: All routes rewrite to <code>api/index.ts</code> with <code>maxDuration: 60</code> seconds and <code>docs/assets/logo/dist/**</code> bundled for <code>/logo.png</code>, <code>/logo.svg</code>, <code>/favicon.ico</code>, and <code>/apple-touch-icon.png</code>.</li></ul>
+<hr>
+<h2 id="ephemeral-tmp-cache-limitations-vs-docker">Ephemeral <code>/tmp</code> Cache &amp; Limitations vs. Docker</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Aspect</th><th style="text-align:left">Vercel Serverless</th><th style="text-align:left">Docker / VPS</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Cold Start Behavior</strong></td><td style="text-align:left"><code>api/index.ts</code> initializes lazily on first request; first MCP tool call downloads the Target Budget into <code>/tmp/budget-cache</code></td><td style="text-align:left">Target Budget is downloaded at container startup and persisted in <code>/data/budget-cache</code></td></tr><tr><td style="text-align:left"><strong>Budget Cache Persistence</strong></td><td style="text-align:left">Ephemeral per warm serverless instance; cleared when the instance recycles</td><td style="text-align:left">Persistent across container restarts</td></tr><tr><td style="text-align:left"><strong>Token Store &amp; Rate Limits</strong></td><td style="text-align:left">Stored in Upstash Redis (shared across all serverless instances)</td><td style="text-align:left">Stored in <code>/data/oauth-tokens.json</code> + in-memory rate limits</td></tr><tr><td style="text-align:left"><strong>Execution Timeout</strong></td><td style="text-align:left">60-second <code>maxDuration</code> per request (large initial <code>downloadBudget()</code> or slow bank syncs must finish within 60s)</td><td style="text-align:left">No serverless timeout</td></tr><tr><td style="text-align:left"><strong>Sync Server Requirement</strong></td><td style="text-align:left">Must be publicly reachable over <code>https://</code></td><td style="text-align:left">Can connect to <code>http://host.docker.internal:5006</code> on the same host</td></tr></tbody></table></div>
+<hr>
+<h2 id="verify-deployment">Verify Deployment</h2>
+<ol><li>Check the health endpoint:</li></ol>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s https://&lt;your-app&gt;.vercel.app/healthz | jq .</code></pre></div>
+<ol><li>Check OAuth metadata discovery:</li></ol>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">bash</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-bash">curl -s https://&lt;your-app&gt;.vercel.app/.well-known/oauth-authorization-server | jq .</code></pre></div>
+<ol><li>Connect your AI client to <code>https://&lt;your-app&gt;.vercel.app/mcp</code> following <a href="./connecting-ai-clients.html">Connecting AI Clients</a>.</li></ol>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./quick-start-docker-vps.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Quick Start: Docker / VPS</span></a><a class="docs-page-link docs-page-link--next" href="./connecting-ai-clients.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Connecting AI Clients</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-level-2"><a href="#option-1-one-click-deploy-with-vercel">Option 1: One-Click Deploy with Vercel</a></li><li class="toc-level-2"><a href="#option-2-manual-vercel-cli-deployment">Option 2: Manual Vercel CLI Deployment</a></li><li class="toc-level-2"><a href="#vercel-environment-behavior">Vercel Environment Behavior</a></li><li class="toc-level-2"><a href="#ephemeral-tmp-cache-limitations-vs-docker">Ephemeral /tmp Cache &amp; Limitations vs. Docker</a></li><li class="toc-level-2"><a href="#verify-deployment">Verify Deployment</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

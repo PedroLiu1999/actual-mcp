@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>MCP Tools Reference — actual-mcp Docs</title>
+  <meta name="description" content="Detailed reference for all 20 actual-mcp tools: read tools, deep resource facades, and budget &amp; bank sync tools.">
+  <meta name="theme-color" content="#6B46C1">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="MCP Tools Reference — actual-mcp Docs">
+  <meta property="og:description" content="Detailed reference for all 20 actual-mcp tools: read tools, deep resource facades, and budget &amp; bank sync tools.">
+  <meta property="og:image" content="../assets/icon-512.png">
+  <meta property="og:url" content="https://pedroliu1999.github.io/actual-mcp/docs/mcp-tools-reference.html">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script type="module" src="../docs.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../index.html" aria-label="actual-mcp home">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+          fetchpriority="high"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="172"
+          height="40"
+        >
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#tools">Tools</a></li>
+          <li><a href="../index.html#deployment">Deploy</a></li>
+          <li><a href="../index.html#setup">Setup</a></li>
+          <li><a href="../index.html#architecture">Architecture</a></li>
+          <li><a href="./index.html" aria-current="page">Docs</a></li>
+          <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-live="off">
+        <svg class="theme-icon theme-icon--to-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg class="theme-icon theme-icon--to-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden theme-label--to-dark">Switch to dark theme</span>
+        <span class="visually-hidden theme-label--to-light">Switch to light theme</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="docs-mobile-nav" open>
+        <summary>Documentation Menu</summary>
+        <nav class="docs-nav"><div class="docs-nav-group"><h2>Getting Started</h2><ul><li><a href="./index.html">Documentation Home</a></li><li><a href="./quick-start-docker-vps.html">Quick Start: Docker / VPS</a></li><li><a href="./deploy-on-vercel.html">Deploy on Vercel</a></li><li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li></ul></div><div class="docs-nav-group"><h2>Reference</h2><ul><li><a href="./configuration-reference.html">Configuration Reference</a></li><li><a href="./mcp-tools-reference.html" aria-current="page">MCP Tools Reference</a></li></ul></div><div class="docs-nav-group"><h2>Deep Dive</h2><ul><li><a href="./architecture-and-security.html">Architecture &amp; Security</a></li><li><a href="./troubleshooting-and-faq.html">Troubleshooting &amp; FAQ</a></li></ul></div></nav>
+      </details>
+    </aside>
+
+    <main id="main-content" class="docs-main">
+      <article class="prose">
+        <h1 id="mcp-tools-reference">MCP Tools Reference</h1>
+<p><code>actual-mcp</code> exposes <strong>20 MCP tools</strong> over <code>POST /mcp</code>, grouped into three categories:</p>
+<ul><li><strong>10 Read Tools</strong> (<code>readOnlyHint: true</code>, <code>destructiveHint: false</code>)</li><li><strong>5 Deep Resource Facades</strong> (<code>readOnlyHint: false</code>, <code>destructiveHint: true</code>)</li><li><strong>5 Budget &amp; Bank Sync Write Tools</strong> (<code>readOnlyHint: false</code>, <code>destructiveHint: false</code>)</li></ul>
+<p>All monetary values at the MCP tool boundary use <strong>Decimal Amounts</strong> (e.g. <code>-12.34</code> for a $12.34 expense, <code>100.00</code> for a $100.00 inflow) rather than internal integer minor units.</p>
+<hr>
+<h2 id="in-process-entity-resolution">In-Process Entity Resolution</h2>
+<p>You do not need to look up UUIDs before calling tools. Across query, transaction, category, payee, account, budget, and automation tools, the <strong>Entity Resolver</strong> (<code>src/gateway/resolver.ts</code>) resolves human-readable names or UUIDs in-process against the local Budget Cache:</p>
+<ul><li>Exact UUIDs and exact case-insensitive names resolve automatically.</li><li>Ambiguous or missing names return structured error feedback with matching <code>suggestions</code>.</li></ul>
+<hr>
+<h2 id="1-read-tools-readonlyhint-true-destructivehint-false">1. Read Tools (<code>readOnlyHint: true</code>, <code>destructiveHint: false</code>)</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Tool</th><th style="text-align:left">Description</th><th style="text-align:left">Parameters</th></tr></thead><tbody><tr><td style="text-align:left"><code>list_accounts</code></td><td style="text-align:left">List all accounts in the target budget with ID, name, <code>offbudget</code> flag, <code>closed</code> flag, and current balance as a decimal amount.</td><td style="text-align:left"><code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>get_transactions</code></td><td style="text-align:left">Query transactions with enriched <code>accountName</code>, <code>categoryName</code>, and <code>payeeName</code> alongside IDs and decimal amounts. Accepts human-readable names or UUIDs for filters.</td><td style="text-align:left"><code>account?</code> / <code>accountId?</code> (<code>string</code>), <code>startDate?</code> (<code>YYYY-MM-DD</code>), <code>endDate?</code> (<code>YYYY-MM-DD</code>), <code>category?</code> / <code>categoryId?</code> (<code>string</code>), <code>payee?</code> / <code>payeeId?</code> (<code>string</code>), <code>searchText?</code> (<code>string</code>, case-insensitive match on payee or notes), <code>limit?</code> (<code>1..500</code>, default <code>100</code>), <code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>get_spending_summary</code></td><td style="text-align:left">Aggregate transactions over a date range into a spending summary grouped by <code>&#39;category&#39;</code>, <code>&#39;payee&#39;</code>, or <code>&#39;month&#39;</code> with split transactions inlined. Excludes internal transfers and off-budget accounts by default.</td><td style="text-align:left"><code>startDate</code> (<code>YYYY-MM-DD</code>, required), <code>endDate</code> (<code>YYYY-MM-DD</code>, required), <code>groupBy?</code> (<code>&#39;category&#39; | &#39;payee&#39; | &#39;month&#39;</code>, default <code>&#39;category&#39;</code>), <code>includeTransfers?</code> (<code>boolean</code>, default <code>false</code>), <code>includeOffBudget?</code> (<code>boolean</code>, default <code>false</code>), <code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>run_aql_query</code></td><td style="text-align:left">Execute a validated, read-only AQL query against <code>@actual-app/api</code> and convert monetary fields to decimal amounts.</td><td style="text-align:left"><code>table</code> (<code>&#39;transactions&#39; | &#39;accounts&#39; | &#39;categories&#39; | &#39;category_groups&#39; | &#39;payees&#39; | &#39;schedules&#39; | &#39;rules&#39;</code>), <code>filter?</code> (<code>object</code>), <code>select?</code> (<code>string | Array&lt;string | object&gt;</code>), <code>groupBy?</code> (<code>string | string[]</code>), <code>orderBy?</code> (<code>string | object | Array</code>), <code>limit?</code> (<code>1..1000</code>, default <code>100</code>), <code>offset?</code> (<code>number</code>), <code>splits?</code> (<code>&#39;inline&#39; | &#39;grouped&#39; | &#39;all&#39;</code>, default <code>&#39;inline&#39;</code>), <code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>list_categories</code></td><td style="text-align:left">List all category groups and their child categories (<code>id</code>, <code>name</code>, <code>group_id</code>, <code>is_income</code>, <code>hidden</code>).</td><td style="text-align:left"><code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>list_payees</code></td><td style="text-align:left">List all payees (<code>id</code>, <code>name</code>, <code>transfer_acct</code>).</td><td style="text-align:left"><code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>list_budget_months</code></td><td style="text-align:left">List available <code>YYYY-MM</code> budget months in the target budget.</td><td style="text-align:left"><code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>get_budget_month</code></td><td style="text-align:left">Inspect a <code>YYYY-MM</code> budget month summary (<code>toBudget</code>, <code>totalIncome</code>, <code>totalBudgeted</code>, <code>totalSpent</code>, <code>totalBalance</code>, and per-category amounts in decimal units).</td><td style="text-align:left"><code>month</code> (<code>YYYY-MM</code>, required), <code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>list_schedules</code></td><td style="text-align:left">List all recurring schedules in the target budget with ID, name, rule ID, next date, completed flag, transaction posting flag, payee ID, account ID, decimal amount, amount operator, and recurrence configuration.</td><td style="text-align:left"><code>forceSync?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>list_rules</code></td><td style="text-align:left">List all automation rules in the target budget with conditions, actions, stage, and operator, with optional payee filtering. Amounts in conditions and actions are converted to decimal amounts.</td><td style="text-align:left"><code>payeeId?</code> (<code>string</code>), <code>forceSync?</code> (<code>boolean</code>)</td></tr></tbody></table></div>
+<h3 id="runaqlquery-examples"><code>run_aql_query</code> Examples</h3>
+<p>Allowed filter operators (<code>src/gateway/aql.ts</code>): <code>$eq</code>, <code>$ne</code>, <code>$lt</code>, <code>$lte</code>, <code>$gt</code>, <code>$gte</code>, <code>$oneof</code>, <code>$like</code>, <code>$notlike</code>, <code>$regex</code>, <code>$transform</code>. Allowed expression operators: <code>$sum</code>, <code>$count</code>, <code>$avg</code>, <code>$min</code>, <code>$max</code>, <code>$month</code>, <code>$year</code>, <code>$day</code>, <code>$abs</code>, <code>$lower</code>, <code>$neg</code>, <code>$substr</code>.</p>
+<p><strong>Example 1: Top 5 largest expenses in 2026</strong></p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;table&quot;: &quot;transactions&quot;,
+  &quot;filter&quot;: {
+    &quot;date&quot;: { &quot;$gte&quot;: &quot;2026-01-01&quot; },
+    &quot;amount&quot;: { &quot;$lt&quot;: 0 }
+  },
+  &quot;select&quot;: [&quot;date&quot;, &quot;payee.name&quot;, &quot;category.name&quot;, &quot;amount&quot;, &quot;notes&quot;],
+  &quot;orderBy&quot;: [{ &quot;amount&quot;: &quot;asc&quot; }],
+  &quot;limit&quot;: 5
+}</code></pre></div>
+<p><strong>Example 2: Total spending per category</strong></p>
+<div class="docs-codeblock"><div class="docs-codeblock-header"><span class="docs-codeblock-lang">json</span><button type="button" class="docs-copy-btn" data-copy-code>Copy</button></div><pre><code class="language-json">{
+  &quot;table&quot;: &quot;transactions&quot;,
+  &quot;filter&quot;: { &quot;amount&quot;: { &quot;$lt&quot;: 0 } },
+  &quot;select&quot;: [&quot;category.name&quot;, { &quot;total&quot;: { &quot;$sum&quot;: &quot;$amount&quot; } }],
+  &quot;groupBy&quot;: [&quot;category.name&quot;],
+  &quot;orderBy&quot;: [{ &quot;total&quot;: &quot;asc&quot; }]
+}</code></pre></div>
+<hr>
+<h2 id="2-deep-resource-facades-readonlyhint-false-destructivehint-true">2. Deep Resource Facades (<code>readOnlyHint: false</code>, <code>destructiveHint: true</code>)</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Tool</th><th style="text-align:left">Description</th><th style="text-align:left">Parameters</th></tr></thead><tbody><tr><td style="text-align:left"><code>manage_transactions</code></td><td style="text-align:left">Consolidated Resource Facade for transaction lifecycle (<code>action: &#39;create&#39; | &#39;update&#39; | &#39;delete&#39;</code>). Supports batch creation (1–50 items with decimal amounts, in-process account/category/payee name resolution, and <code>runRules</code> default <code>true</code>), single or bulk updates across 1–50 transaction IDs with automatic payee creation, and single or bulk deletions.</td><td style="text-align:left"><code>action</code> (<code>&#39;create&#39; | &#39;update&#39; | &#39;delete&#39;</code>, required), <code>account?</code> / <code>accountId?</code> (<code>string</code>), <code>transactions?</code> (<code>Array&lt;{ date, amount, payee?, payeeName?, payeeId?, category?, categoryId?, notes?, cleared?, importedId? }&gt;</code>, 1–50 items), <code>runRules?</code> (<code>boolean</code>, default <code>true</code>), <code>id?</code> (<code>string</code>), <code>ids?</code> (<code>string[]</code>, 1–50 items), <code>date?</code> (<code>YYYY-MM-DD</code>), <code>amount?</code> (<code>number</code>), <code>payee?</code> / <code>payeeId?</code> / <code>payeeName?</code> (<code>string | null</code>), <code>category?</code> / <code>categoryId?</code> (<code>string | null</code>), <code>notes?</code> (<code>string | null</code>), <code>cleared?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>manage_categories</code></td><td style="text-align:left">Consolidated Resource Facade for category and category group lifecycle (<code>action: &#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;move&#39;</code>, <code>target: &#39;category&#39; | &#39;group&#39;</code>). Resolves names or UUIDs in-process, automatically creates missing category groups on category create/move, and enforces <code>transferTo</code> when deleting non-empty categories or groups.</td><td style="text-align:left"><code>action</code> (<code>&#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;move&#39;</code>, required), <code>target?</code> (<code>&#39;category&#39; | &#39;group&#39;</code>, default <code>&#39;category&#39;</code>), <code>id?</code> (<code>string</code>), <code>name?</code> (<code>string</code>), <code>newName?</code> (<code>string</code>), <code>group?</code> / <code>groupId?</code> (<code>string</code>), <code>isIncome?</code> (<code>boolean</code>), <code>hidden?</code> (<code>boolean</code>), <code>transferTo?</code> / <code>transferCategoryId?</code> (<code>string</code>)</td></tr><tr><td style="text-align:left"><code>manage_payees</code></td><td style="text-align:left">Consolidated Resource Facade for payee lifecycle (<code>action: &#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;merge&#39;</code>). Accepts human-readable payee names or UUIDs and merges duplicate payees in a single call.</td><td style="text-align:left"><code>action</code> (<code>&#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;merge&#39;</code>, required), <code>id?</code> / <code>name?</code> / <code>payee?</code> (<code>string</code>), <code>newName?</code> (<code>string</code>), <code>target?</code> / <code>targetId?</code> / <code>targetPayeeId?</code> (<code>string</code>), <code>merge?</code> / <code>mergeIds?</code> / <code>sourcePayeeIds?</code> (<code>string[]</code>, min 1)</td></tr><tr><td style="text-align:left"><code>manage_accounts</code></td><td style="text-align:left">Consolidated Resource Facade for account lifecycle (<code>action: &#39;create&#39; | &#39;update&#39; | &#39;close&#39; | &#39;reopen&#39;</code>). Accepts human-readable names or UUIDs for accounts and transfer categories, and enforces safe balance transfer on closure.</td><td style="text-align:left"><code>action</code> (<code>&#39;create&#39; | &#39;update&#39; | &#39;close&#39; | &#39;reopen&#39;</code>, required), <code>id?</code> / <code>name?</code> / <code>account?</code> (<code>string</code>), <code>newName?</code> (<code>string</code>), <code>type?</code> (<code>&#39;checking&#39; | &#39;savings&#39; | &#39;credit&#39; | &#39;investment&#39; | &#39;mortgage&#39; | &#39;debt&#39; | &#39;other&#39;</code>), <code>offbudget?</code> (<code>boolean</code>), <code>initialBalance?</code> (<code>number</code>), <code>transferTo?</code> / <code>transferAccountId?</code> (<code>string</code>), <code>transferCategory?</code> / <code>transferCategoryId?</code> (<code>string</code>), <code>forced?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>manage_automations</code></td><td style="text-align:left">Consolidated Resource Facade for recurring schedules and automation rules (<code>target: &#39;schedule&#39; | &#39;rule&#39;</code>, <code>action: &#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;preview_dates&#39;</code>). Resolves account, payee, category, and schedule names in-process and converts decimal amounts automatically.</td><td style="text-align:left"><code>target</code> (<code>&#39;schedule&#39; | &#39;rule&#39;</code>, required), <code>action</code> (<code>&#39;create&#39; | &#39;update&#39; | &#39;delete&#39; | &#39;preview_dates&#39;</code>, required), <code>id?</code> / <code>scheduleId?</code> / <code>name?</code> (<code>string</code>), <code>account?</code> / <code>accountId?</code> (<code>string</code>), <code>payee?</code> / <code>payeeId?</code> (<code>string | null</code>), <code>amount?</code> (<code>number | { num1, num2 }</code>), <code>amountOp?</code> (<code>&#39;is&#39; | &#39;isapprox&#39; | &#39;isbetween&#39;</code>), <code>date?</code> (<code>string | object</code>), <code>postsTransaction?</code> / <code>posts_transaction?</code> (<code>boolean</code>), <code>resetNextDate?</code> (<code>boolean</code>), <code>start?</code> / <code>end?</code> (<code>YYYY-MM-DD</code>), <code>count?</code> (<code>1..100</code>), <code>forceSync?</code> (<code>boolean</code>), <code>stage?</code> (<code>&#39;pre&#39; | &#39;post&#39; | &#39;default&#39; | null</code>), <code>conditionsOp?</code> (<code>&#39;and&#39; | &#39;or&#39;</code>), <code>conditions?</code> (<code>Array</code>), <code>actions?</code> (<code>Array</code>)</td></tr></tbody></table></div>
+<hr>
+<h2 id="3-budget-bank-sync-write-tools-readonlyhint-false-destructivehint-false">3. Budget &amp; Bank Sync Write Tools (<code>readOnlyHint: false</code>, <code>destructiveHint: false</code>)</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Tool</th><th style="text-align:left">Description</th><th style="text-align:left">Parameters</th></tr></thead><tbody><tr><td style="text-align:left"><code>set_budget_amount</code></td><td style="text-align:left">Update a category budgeted decimal amount or overspending carryover flag in a <code>YYYY-MM</code> budget month, returning <code>{ previous, updated }</code> states.</td><td style="text-align:left"><code>month</code> (<code>YYYY-MM</code>, required), <code>category</code> / <code>categoryId</code> (<code>string</code>, name or UUID, required), <code>budgeted?</code> (<code>number</code>), <code>carryover?</code> (<code>boolean</code>)</td></tr><tr><td style="text-align:left"><code>run_bank_sync</code></td><td style="text-align:left">Trigger bank synchronization for a single account or for all linked accounts when omitted. Returns <code>{ updatedAccountIds, newTransactionsCount, matchedTransactionsCount, errors }</code>.</td><td style="text-align:left"><code>account?</code> / <code>accountId?</code> (<code>string</code>, name or UUID)</td></tr><tr><td style="text-align:left"><code>set_budget_carryover</code></td><td style="text-align:left">Set the overspending carryover flag for a category envelope in a budget month (<code>YYYY-MM</code>). When true, overspent category balance rolls into the next month.</td><td style="text-align:left"><code>month</code> (<code>YYYY-MM</code>, required), <code>category</code> / <code>categoryId</code> (<code>string</code>, name or UUID, required), <code>carryover</code> (<code>boolean</code>, required)</td></tr><tr><td style="text-align:left"><code>hold_budget_for_next_month</code></td><td style="text-align:left">Hold a decimal amount from the current month available budget for the next month.</td><td style="text-align:left"><code>month</code> (<code>YYYY-MM</code>, required), <code>amount</code> (<code>number</code>, finite decimal amount, required)</td></tr><tr><td style="text-align:left"><code>reset_budget_hold</code></td><td style="text-align:left">Reset the budget hold for a month and return held funds to the available budget.</td><td style="text-align:left"><code>month</code> (<code>YYYY-MM</code>, required)</td></tr></tbody></table></div>
+<hr>
+<h2 id="sample-natural-language-prompts">Sample Natural-Language Prompts</h2>
+<ul><li><em>&quot;What are my current account balances?&quot;</em> → <code>list_accounts</code></li><li><em>&quot;How much did I spend by category last month?&quot;</em> → <code>get_spending_summary</code></li><li><em>&quot;Add a -$42.50 expense at Trader Joe&#39;s on Checking today under Groceries.&quot;</em> → <code>manage_transactions</code> (<code>action: &quot;create&quot;</code>)</li><li><em>&quot;Move $150 to my Dining Out budget for 2026-12.&quot;</em> → <code>set_budget_amount</code></li><li><em>&quot;Merge &#39;AMZN Mktp&#39; and &#39;Amazon.com&#39; into &#39;Amazon&#39;.&quot;</em> → <code>manage_payees</code> (<code>action: &quot;merge&quot;</code>)</li><li><em>&quot;Sync all my linked bank accounts and summarize any new transactions.&quot;</em> → <code>run_bank_sync</code></li></ul>
+      </article>
+      <nav class="docs-pagination" aria-label="Page navigation"><a class="docs-page-link docs-page-link--prev" href="./configuration-reference.html"><span class="docs-page-dir">Previous</span><span class="docs-page-title">Configuration Reference</span></a><a class="docs-page-link docs-page-link--next" href="./architecture-and-security.html"><span class="docs-page-dir">Next</span><span class="docs-page-title">Architecture &amp; Security</span></a></nav>
+    </main>
+
+    <aside class="docs-toc" aria-label="On this page"><h2>On this page</h2><ul><li class="toc-level-2"><a href="#in-process-entity-resolution">In-Process Entity Resolution</a></li><li class="toc-level-2"><a href="#1-read-tools-readonlyhint-true-destructivehint-false">1. Read Tools (readOnlyHint: true, destructiveHint: false)</a></li><li class="toc-level-3"><a href="#runaqlquery-examples">run_aql_query Examples</a></li><li class="toc-level-2"><a href="#2-deep-resource-facades-readonlyhint-false-destructivehint-true">2. Deep Resource Facades (readOnlyHint: false, destructiveHint: true)</a></li><li class="toc-level-2"><a href="#3-budget-bank-sync-write-tools-readonlyhint-false-destructivehint-false">3. Budget &amp; Bank Sync Write Tools (readOnlyHint: false, destructiveHint: false)</a></li><li class="toc-level-2"><a href="#sample-natural-language-prompts">Sample Natural-Language Prompts</a></li></ul></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          class="brand-logo brand-logo--light"
+          src="../assets/actual-mcp-horizontal.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <img
+          class="brand-logo brand-logo--dark"
+          src="../assets/actual-mcp-horizontal-dark.svg"
+          alt="actual-mcp"
+          width="140"
+          height="32"
+          loading="lazy"
+        >
+        <p class="footer-tagline">Self-hosted Model Context Protocol server for Actual Budget.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="./index.html">Overview</a></li>
+            <li><a href="./quick-start-docker-vps.html">Docker / VPS Guide</a></li>
+            <li><a href="./deploy-on-vercel.html">Vercel Deployment</a></li>
+            <li><a href="./connecting-ai-clients.html">Connecting AI Clients</a></li>
+            <li><a href="./mcp-tools-reference.html">MCP Tools Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="../index.html">Landing Page</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp" target="_blank" rel="noopener noreferrer">Repository</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+            <li><a href="https://github.com/PedroLiu1999/actual-mcp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (MIT)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

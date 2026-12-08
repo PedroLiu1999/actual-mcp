@@ -2,6 +2,52 @@ import { z } from 'zod';
 
 const nonEmptyString = z.string().trim().min(1);
 
+const optionalTrimmedString = z
+  .string()
+  .optional()
+  .transform((val) => (val && val.trim() !== '' ? val.trim() : undefined));
+
+const optionalUrlString = z
+  .string()
+  .optional()
+  .transform((val) => {
+    if (!val || val.trim() === '') return undefined;
+    return val.trim().replace(/\/+$/, '');
+  })
+  .pipe(z.string().url().optional());
+
+function isVercelEnv(env: NodeJS.ProcessEnv): boolean {
+  return env.VERCEL === '1' || env.VERCEL === 'true';
+}
+
+function resolveVercelPublicUrl(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.PUBLIC_URL && env.PUBLIC_URL.trim() !== '') {
+    return env.PUBLIC_URL;
+  }
+  if (!isVercelEnv(env)) {
+    return env.PUBLIC_URL;
+  }
+
+  const rawHost =
+    env.VERCEL_ENV === 'production'
+      ? env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || env.VERCEL_URL?.trim()
+      : env.VERCEL_URL?.trim();
+
+  if (!rawHost) {
+    return undefined;
+  }
+
+  const withProtocol = /^https?:\/\//i.test(rawHost) ? rawHost : `https://${rawHost}`;
+  return withProtocol.replace(/\/+$/, '');
+}
+
+function resolveDataDir(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.DATA_DIR && env.DATA_DIR.trim() !== '') {
+    return env.DATA_DIR;
+  }
+  return isVercelEnv(env) ? '/tmp' : env.DATA_DIR;
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
 
 const redirectUriSchema = z.string().url().refine((val) => {
@@ -60,12 +106,74 @@ const configSchema = z.object({
     .optional()
     .transform((val) => (val && val.trim() !== '' ? val : undefined)),
   SYNC_TTL_SECONDS: z.coerce.number().int().min(0).default(30),
+  IS_VERCEL: z.boolean(),
+  UPSTASH_REDIS_REST_URL: optionalUrlString,
+  UPSTASH_REDIS_REST_TOKEN: optionalTrimmedString,
+  VERCEL_URL: z
+    .string()
+    .optional()
+    .transform((val, ctx) => {
+      if (!val || val.trim() === '') return undefined;
+      const trimmed = val.trim().replace(/\/+$/, '');
+      const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        return new URL(withProtocol).hostname;
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Invalid VERCEL_URL hostname',
+        });
+        return z.NEVER;
+      }
+    }),
+}).superRefine((data, ctx) => {
+  const hasUrl = data.UPSTASH_REDIS_REST_URL !== undefined;
+  const hasToken = data.UPSTASH_REDIS_REST_TOKEN !== undefined;
+
+  if (data.IS_VERCEL && (!hasUrl || !hasToken)) {
+    const message =
+      'Upstash Redis credentials (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) are required on Vercel. Attach Upstash Redis via `vercel install upstash` or the Vercel Marketplace.';
+    if (!hasUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['UPSTASH_REDIS_REST_URL'],
+        message,
+      });
+    }
+    if (!hasToken) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['UPSTASH_REDIS_REST_TOKEN'],
+        message,
+      });
+    }
+    return;
+  }
+
+  if (hasUrl && !hasToken) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['UPSTASH_REDIS_REST_TOKEN'],
+      message: 'UPSTASH_REDIS_REST_TOKEN is required when UPSTASH_REDIS_REST_URL is set',
+    });
+  } else if (hasToken && !hasUrl) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['UPSTASH_REDIS_REST_URL'],
+      message: 'UPSTASH_REDIS_REST_URL is required when UPSTASH_REDIS_REST_TOKEN is set',
+    });
+  }
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const result = configSchema.safeParse(env);
+  const result = configSchema.safeParse({
+    ...env,
+    IS_VERCEL: isVercelEnv(env),
+    DATA_DIR: resolveDataDir(env),
+    PUBLIC_URL: resolveVercelPublicUrl(env),
+  });
   if (!result.success) {
     const details = result.error.issues
       .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)

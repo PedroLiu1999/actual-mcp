@@ -2,11 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as actualApi from '@actual-app/api';
-import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { loadConfig, type AppConfig } from '../src/config.js';
+import { loadConfig, } from '../src/config.js';
 import {
   compileStructuredAqlQuery,
   structuredAqlQueryInputSchema,

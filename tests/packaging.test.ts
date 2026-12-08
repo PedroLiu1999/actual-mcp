@@ -160,6 +160,7 @@ describe('Packaging & deployment artifacts', () => {
     expect(ciContent).toContain('pull_request:');
     expect(ciContent).toContain('main');
     expect(ciContent).toContain('npm ci');
+    expect(ciContent).toContain('npm run lint');
     expect(ciContent).toContain('npm run typecheck');
     expect(ciContent).toContain('npm test');
     expect(ciContent).toContain('npm run build');

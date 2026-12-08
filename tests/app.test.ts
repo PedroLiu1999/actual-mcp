@@ -3,11 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import type { AccountSummary, BudgetGateway, BudgetReadiness } from '../src/gateway/types.js';
 import { issueBearerToken } from './helpers/auth.js';
+import { FakeRedisClient } from './helpers/fakeRedis.js';
 
 function createStubGateway(overrides: {
   readiness?: Partial<BudgetReadiness>;
@@ -815,6 +816,142 @@ describe('HTTP application seam — stateless Streamable HTTP /mcp & list_accoun
     expect(
       invalidLimitRes.body.error || invalidLimitRes.body.result?.isError,
     ).toBeTruthy();
+  });
+});
+
+describe('HTTP application seam — Vercel host validation & lazy BudgetGateway', () => {
+  it('accepts derived Vercel preview hostname and explicit PUBLIC_URL custom domain alongside VERCEL_URL', async () => {
+    const previewConfig = loadConfig({
+      VERCEL: '1',
+      VERCEL_ENV: 'preview',
+      VERCEL_URL: 'actual-mcp-git-feat.vercel.app',
+      UPSTASH_REDIS_REST_URL: 'https://redis.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
+      OAUTH_ADMIN_PASSWORD: 'admin-password',
+      ACTUAL_SERVER_URL: 'https://actual.example.com',
+      ACTUAL_PASSWORD: 'actual-password',
+      ACTUAL_SYNC_ID: '11111111-2222-3333-4444-555555555555',
+    });
+
+    const previewApp = createApp({
+      config: previewConfig,
+      budgetGateway: createStubGateway(),
+      redisClient: new FakeRedisClient(),
+    });
+
+    const previewOk = await request(previewApp)
+      .get('/healthz')
+      .set('Host', 'actual-mcp-git-feat.vercel.app');
+    expect(previewOk.status).toBe(200);
+
+    const previewBad = await request(previewApp)
+      .get('/healthz')
+      .set('Host', 'evil.attacker.com');
+    expect(previewBad.status).toBe(403);
+
+    const customDomainConfig = loadConfig({
+      VERCEL: '1',
+      VERCEL_ENV: 'production',
+      PUBLIC_URL: 'https://budget.customdomain.com',
+      VERCEL_URL: 'actual-mcp-prod-abc123.vercel.app',
+      UPSTASH_REDIS_REST_URL: 'https://redis.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
+      OAUTH_ADMIN_PASSWORD: 'admin-password',
+      ACTUAL_SERVER_URL: 'https://actual.example.com',
+      ACTUAL_PASSWORD: 'actual-password',
+      ACTUAL_SYNC_ID: '11111111-2222-3333-4444-555555555555',
+    });
+
+    const customDomainApp = createApp({
+      config: customDomainConfig,
+      budgetGateway: createStubGateway(),
+      redisClient: new FakeRedisClient(),
+    });
+
+    const customOk = await request(customDomainApp)
+      .get('/healthz')
+      .set('Host', 'budget.customdomain.com');
+    expect(customOk.status).toBe(200);
+
+    const vercelUrlOk = await request(customDomainApp)
+      .get('/healthz')
+      .set('Host', 'actual-mcp-prod-abc123.vercel.app');
+    expect(vercelUrlOk.status).toBe(200);
+
+    const customBad = await request(customDomainApp)
+      .get('/healthz')
+      .set('Host', 'evil.attacker.com');
+    expect(customBad.status).toBe(403);
+  });
+
+  it('does not eagerly initialize BudgetGateway on createApp and serves /mcp when lazily initialized', async () => {
+    let isReady = false;
+    const initializeMock = vi.fn(async () => {
+      isReady = true;
+    });
+    const listAccountsMock = vi.fn(async () => {
+      if (!isReady) {
+        await initializeMock();
+      }
+      return [
+        {
+          id: 'acc-lazy',
+          name: 'Lazy Checking',
+          offbudget: false,
+          closed: false,
+          balance: 100.5,
+        },
+      ];
+    });
+
+    const lazyGateway: BudgetGateway = {
+      initialize: initializeMock,
+      getReadiness: () => ({
+        ready: isReady,
+        syncId: '11111111-2222-3333-4444-555555555555',
+        lastSyncedAt: isReady ? '2026-12-08T22:00:00.000Z' : null,
+      }),
+      listAccounts: listAccountsMock,
+    };
+
+    const fakeRedis = new FakeRedisClient();
+    const app = createApp({
+      config: testConfig,
+      budgetGateway: lazyGateway,
+      redisClient: fakeRedis,
+    });
+
+    expect(initializeMock).not.toHaveBeenCalled();
+
+    const healthBefore = await request(app).get('/healthz').set('Host', 'mcp.example.com');
+    expect(healthBefore.status).toBe(200);
+    expect(healthBefore.body.targetBudget.ready).toBe(false);
+    expect(initializeMock).not.toHaveBeenCalled();
+
+    const token = await issueBearerToken(app);
+    const mcpRes = await request(app)
+      .post('/mcp')
+      .set('Host', 'mcp.example.com')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('Content-Type', 'application/json')
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'list_accounts',
+          arguments: {},
+        },
+      });
+
+    expect(mcpRes.status).toBe(200);
+    expect(initializeMock).toHaveBeenCalledTimes(1);
+    expect(listAccountsMock).toHaveBeenCalledTimes(1);
+
+    const healthAfter = await request(app).get('/healthz').set('Host', 'mcp.example.com');
+    expect(healthAfter.status).toBe(200);
+    expect(healthAfter.body.targetBudget.ready).toBe(true);
   });
 });
 

@@ -16,6 +16,7 @@
   "dependencies": {
     "@actual-app/api": "^26.11.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@upstash/redis": "^1.41.1",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "zod": "^4.6.7"

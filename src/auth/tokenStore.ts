@@ -15,10 +15,34 @@ export interface StoredToken {
 export type StoredAccessToken = StoredToken;
 export type StoredRefreshToken = StoredToken;
 
+export interface AuthorizationCodeRecord {
+  code: string;
+  clientId: string;
+  codeChallenge: string;
+  redirectUri: string;
+  scopes: string[];
+  resource?: string;
+  expiresAt: number;
+}
+
+export interface TokenStore {
+  getClientCount(): Promise<number>;
+  saveClient(client: OAuthClientInformationFull): Promise<void>;
+  getClient(clientId: string): Promise<OAuthClientInformationFull | undefined>;
+  saveTokens(access: StoredAccessToken, refresh?: StoredRefreshToken): Promise<void>;
+  getAccessToken(token: string): Promise<StoredAccessToken | undefined>;
+  getRefreshToken(token: string): Promise<StoredRefreshToken | undefined>;
+  revokeToken(clientId: string, token: string): Promise<void>;
+  saveAuthorizationCode(record: AuthorizationCodeRecord): Promise<void>;
+  getAuthorizationCode(code: string): Promise<AuthorizationCodeRecord | undefined>;
+  consumeAuthorizationCode(code: string): Promise<AuthorizationCodeRecord | undefined>;
+}
+
 interface TokenStoreData {
   accessTokens: StoredAccessToken[];
   refreshTokens: StoredRefreshToken[];
   clients?: OAuthClientInformationFull[];
+  authorizationCodes?: AuthorizationCodeRecord[];
 }
 
 export const ACCESS_TOKEN_TTL_SECONDS = 3600;
@@ -54,8 +78,41 @@ function hydrateTokens(
   }
 }
 
-function evictExpiredTokens(
-  store: Map<string, StoredToken>,
+function hydrateAuthorizationCodes(
+  items: unknown,
+  target: Map<string, AuthorizationCodeRecord>,
+  nowSeconds: number,
+): void {
+  if (!Array.isArray(items)) {
+    return;
+  }
+
+  for (const item of items) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof item.code === 'string' &&
+      typeof item.clientId === 'string' &&
+      typeof item.codeChallenge === 'string' &&
+      typeof item.redirectUri === 'string' &&
+      typeof item.expiresAt === 'number' &&
+      item.expiresAt > nowSeconds
+    ) {
+      target.set(item.code, {
+        code: item.code,
+        clientId: item.clientId,
+        codeChallenge: item.codeChallenge,
+        redirectUri: item.redirectUri,
+        scopes: Array.isArray(item.scopes) ? item.scopes : ['mcp:tools'],
+        resource: typeof item.resource === 'string' ? item.resource : undefined,
+        expiresAt: item.expiresAt,
+      });
+    }
+  }
+}
+
+function evictExpiredRecords<T extends { expiresAt: number }>(
+  store: Map<string, T>,
   nowSeconds: number,
 ): void {
   for (const [key, val] of store.entries()) {
@@ -65,27 +122,28 @@ function evictExpiredTokens(
   }
 }
 
-function getValidToken(
-  store: Map<string, StoredToken>,
-  token: string,
-): StoredToken | undefined {
-  const record = store.get(token);
+function getValidRecord<T extends { expiresAt: number }>(
+  store: Map<string, T>,
+  key: string,
+): T | undefined {
+  const record = store.get(key);
   if (!record) {
     return undefined;
   }
   if (record.expiresAt <= Math.floor(Date.now() / 1000)) {
-    store.delete(token);
+    store.delete(key);
     return undefined;
   }
   return record;
 }
 
-export class FileTokenStore {
+export class FileTokenStore implements TokenStore {
   private readonly filePath: string;
   private readonly dataDir: string;
   private readonly accessTokens = new Map<string, StoredAccessToken>();
   private readonly refreshTokens = new Map<string, StoredRefreshToken>();
   private readonly clients = new Map<string, OAuthClientInformationFull>();
+  private readonly authorizationCodes = new Map<string, AuthorizationCodeRecord>();
 
   constructor(dataDir: string) {
     this.dataDir = dataDir;
@@ -105,6 +163,7 @@ export class FileTokenStore {
 
       hydrateTokens(parsed.accessTokens, this.accessTokens, nowSeconds);
       hydrateTokens(parsed.refreshTokens, this.refreshTokens, nowSeconds);
+      hydrateAuthorizationCodes(parsed.authorizationCodes, this.authorizationCodes, nowSeconds);
 
       if (Array.isArray(parsed.clients)) {
         for (const client of parsed.clients) {
@@ -120,14 +179,16 @@ export class FileTokenStore {
 
   private persistToDisk(): void {
     const nowSeconds = Math.floor(Date.now() / 1000);
-    evictExpiredTokens(this.accessTokens, nowSeconds);
-    evictExpiredTokens(this.refreshTokens, nowSeconds);
+    evictExpiredRecords(this.accessTokens, nowSeconds);
+    evictExpiredRecords(this.refreshTokens, nowSeconds);
+    evictExpiredRecords(this.authorizationCodes, nowSeconds);
 
     fs.mkdirSync(this.dataDir, { recursive: true });
     const payload: TokenStoreData = {
       accessTokens: Array.from(this.accessTokens.values()),
       refreshTokens: Array.from(this.refreshTokens.values()),
       clients: Array.from(this.clients.values()),
+      authorizationCodes: Array.from(this.authorizationCodes.values()),
     };
 
     const tempPath = `${this.filePath}.${randomUUID()}.tmp`;
@@ -135,23 +196,26 @@ export class FileTokenStore {
     fs.renameSync(tempPath, this.filePath);
   }
 
-  getClientCount(): number {
+  async getClientCount(): Promise<number> {
     return this.clients.size;
   }
 
-  saveClient(client: OAuthClientInformationFull): void {
-    if (!this.clients.has(client.client_id) && this.clients.size >= MAX_REGISTERED_CLIENTS) {
+  async saveClient(client: OAuthClientInformationFull): Promise<void> {
+    if (this.clients.has(client.client_id)) {
+      throw new InvalidClientMetadataError('Cannot overwrite existing client registration');
+    }
+    if (this.clients.size >= MAX_REGISTERED_CLIENTS) {
       throw new InvalidClientMetadataError('Client registration limit reached');
     }
     this.clients.set(client.client_id, client);
     this.persistToDisk();
   }
 
-  getClient(clientId: string): OAuthClientInformationFull | undefined {
+  async getClient(clientId: string): Promise<OAuthClientInformationFull | undefined> {
     return this.clients.get(clientId);
   }
 
-  saveTokens(access: StoredAccessToken, refresh?: StoredRefreshToken): void {
+  async saveTokens(access: StoredAccessToken, refresh?: StoredRefreshToken): Promise<void> {
     this.accessTokens.set(access.token, access);
     if (refresh) {
       this.refreshTokens.set(refresh.token, refresh);
@@ -159,15 +223,15 @@ export class FileTokenStore {
     this.persistToDisk();
   }
 
-  getAccessToken(token: string): StoredAccessToken | undefined {
-    return getValidToken(this.accessTokens, token);
+  async getAccessToken(token: string): Promise<StoredAccessToken | undefined> {
+    return getValidRecord(this.accessTokens, token);
   }
 
-  getRefreshToken(token: string): StoredRefreshToken | undefined {
-    return getValidToken(this.refreshTokens, token);
+  async getRefreshToken(token: string): Promise<StoredRefreshToken | undefined> {
+    return getValidRecord(this.refreshTokens, token);
   }
 
-  revokeToken(clientId: string, token: string): void {
+  async revokeToken(clientId: string, token: string): Promise<void> {
     let changed = false;
     const access = this.accessTokens.get(token);
     if (access && access.clientId === clientId) {
@@ -182,5 +246,27 @@ export class FileTokenStore {
     if (changed) {
       this.persistToDisk();
     }
+  }
+
+  async saveAuthorizationCode(record: AuthorizationCodeRecord): Promise<void> {
+    this.authorizationCodes.set(record.code, record);
+    this.persistToDisk();
+  }
+
+  async getAuthorizationCode(code: string): Promise<AuthorizationCodeRecord | undefined> {
+    return getValidRecord(this.authorizationCodes, code);
+  }
+
+  async consumeAuthorizationCode(code: string): Promise<AuthorizationCodeRecord | undefined> {
+    const record = this.authorizationCodes.get(code);
+    if (!record) {
+      return undefined;
+    }
+    this.authorizationCodes.delete(code);
+    this.persistToDisk();
+    if (record.expiresAt <= Math.floor(Date.now() / 1000)) {
+      return undefined;
+    }
+    return record;
   }
 }

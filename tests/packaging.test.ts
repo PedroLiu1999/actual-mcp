@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
@@ -174,5 +176,104 @@ describe('Packaging & deployment artifacts', () => {
     expect(releaseContent).toContain("v*.*.*");
     expect(releaseContent).toContain('action-gh-release');
     expect(releaseContent).toContain('generate_release_notes: true');
+  });
+
+  it('defines vercel.json routing all requests to api/index.ts with maxDuration 60 and brand asset inclusion', () => {
+    const vercelJsonPath = path.join(repoRoot, 'vercel.json');
+    expect(fs.existsSync(vercelJsonPath)).toBe(true);
+
+    const vercelConfig = JSON.parse(fs.readFileSync(vercelJsonPath, 'utf8')) as {
+      functions?: Record<string, { maxDuration?: number; includeFiles?: string }>;
+      rewrites?: Array<{ source?: string; destination?: string }>;
+    };
+
+    expect(vercelConfig.functions?.['api/index.ts']?.maxDuration).toBe(60);
+    expect(vercelConfig.functions?.['api/index.ts']?.includeFiles).toContain(
+      'docs/assets/logo/dist/**',
+    );
+    expect(vercelConfig.rewrites).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/(.*)',
+          destination: '/api/index.ts',
+        }),
+      ]),
+    );
+  });
+
+  it('exports a lazy-initialized serverless Express handler and factory from api/index.ts', async () => {
+    const apiModule = await import('../api/index.js');
+
+    expect(typeof apiModule.default).toBe('function');
+    expect(typeof apiModule.createVercelApp).toBe('function');
+    expect(typeof apiModule.createVercelHandler).toBe('function');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'actual-mcp-vercel-'));
+    try {
+      const handler = apiModule.createVercelHandler({
+        PUBLIC_URL: 'https://actual-mcp.vercel.app',
+        DATA_DIR: tmpDir,
+        OAUTH_ADMIN_PASSWORD: 'test-admin-password',
+        ACTUAL_SERVER_URL: 'https://actual.example.com',
+        ACTUAL_PASSWORD: 'test-actual-password',
+        ACTUAL_SYNC_ID: '00000000-0000-0000-0000-000000000000',
+      });
+
+      const response = await request(handler).get('/healthz');
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        status: 'ok',
+        targetBudget: {
+          ready: false,
+          lastSyncedAt: null,
+        },
+      });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('documents a Deploy with Vercel section with one-click Deploy Button, Upstash Redis integration, and Google Gemini redirect URIs in README.md', () => {
+    const readmePath = path.join(repoRoot, 'README.md');
+    const readme = fs.readFileSync(readmePath, 'utf8');
+
+    expect(readme).toContain('## Deploy with Vercel');
+    expect(readme).toContain('https://vercel.com/button');
+
+    const deployUrlMatch = readme.match(/https:\/\/vercel\.com\/new\/clone\?[^\s)]+/);
+    expect(deployUrlMatch).not.toBeNull();
+
+    const deployUrl = new URL(deployUrlMatch![0]);
+    expect(deployUrl.searchParams.get('repository-url')).toBe(
+      'https://github.com/PedroLiu1999/actual-mcp',
+    );
+
+    const storesParam = deployUrl.searchParams.get('stores') ?? '';
+    const hasUpstashStore =
+      storesParam.includes('upstash') && storesParam.includes('upstash-kv');
+    const hasUpstashIntegrationSlug =
+      deployUrl.searchParams.get('integrationSlug') === 'upstash';
+    expect(hasUpstashStore || hasUpstashIntegrationSlug).toBe(true);
+
+    const envList = (deployUrl.searchParams.get('env') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const requiredKey of [
+      'ACTUAL_SERVER_URL',
+      'ACTUAL_PASSWORD',
+      'ACTUAL_SYNC_ID',
+      'OAUTH_ADMIN_PASSWORD',
+      'OAUTH_ALLOWED_REDIRECT_URIS',
+    ]) {
+      expect(envList).toContain(requiredKey);
+    }
+    expect(envList).not.toContain('ACTUAL_ENCRYPTION_PASSWORD');
+    expect(readme).toContain('ACTUAL_ENCRYPTION_PASSWORD');
+
+    expect(readme).toContain('https://oauth-redirect.googleusercontent.com/r/');
+    expect(readme).toContain('https://oauth-redirect.googleusercontent.com/a/');
+    expect(readme).toContain('https://vertexaisearch.cloud.google.com/oauth-redirect');
+    expect(readme).toMatch(/publicly reachable HTTPS/i);
   });
 });

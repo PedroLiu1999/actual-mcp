@@ -21,6 +21,7 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   FileTokenStore,
   REFRESH_TOKEN_TTL_SECONDS,
+  type TokenStore,
 } from './tokenStore.js';
 
 export const SUPPORTED_TOKEN_ENDPOINT_AUTH_METHODS = [
@@ -165,34 +166,23 @@ export function verifySecretConstantTime(candidate: string, expected: string): b
   return digestsMatch && candidate.length === expected.length;
 }
 
-interface AuthorizationCodeRecord {
-  code: string;
-  clientId: string;
-  codeChallenge: string;
-  redirectUri: string;
-  scopes: string[];
-  resource?: URL;
-  expiresAt: number;
-}
-
 export class EmbeddedOAuthProvider implements OAuthServerProvider {
   private readonly config: AppConfig;
   private readonly store: OAuthRegisteredClientsStore;
-  private readonly tokenStore: FileTokenStore;
+  private readonly tokenStore: TokenStore;
   private readonly allowedRedirectUris: Set<string>;
-  private readonly authorizationCodes = new Map<string, AuthorizationCodeRecord>();
 
-  constructor(config: AppConfig) {
+  constructor(config: AppConfig, tokenStore?: TokenStore) {
     this.config = config;
-    this.tokenStore = new FileTokenStore(config.DATA_DIR);
+    this.tokenStore = tokenStore ?? new FileTokenStore(config.DATA_DIR);
     this.allowedRedirectUris = new Set<string>(config.OAUTH_ALLOWED_REDIRECT_URIS);
 
     this.store = {
-      getClient: (clientId: string) => {
+      getClient: async (clientId: string) => {
         if (!clientId || clientId.trim() === '') {
           return undefined;
         }
-        const registered = this.tokenStore.getClient(clientId);
+        const registered = await this.tokenStore.getClient(clientId);
         if (registered) {
           return registered;
         }
@@ -242,7 +232,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
         }
 
         const clientId = client.client_id ?? randomUUID();
-        if (this.tokenStore.getClient(clientId)) {
+        if (await this.tokenStore.getClient(clientId)) {
           throw new InvalidClientMetadataError(
             'Cannot overwrite existing client registration',
           );
@@ -259,7 +249,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
           redirect_uris: redirectUris,
         };
 
-        this.tokenStore.saveClient(registered);
+        await this.tokenStore.saveClient(registered);
         return registered;
       },
     };
@@ -272,19 +262,6 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
     ) {
       this.allowedRedirectUris.add(redirectUri);
     }
-  }
-
-  evictExpiredAuthorizationCodes(
-    nowSeconds: number = Math.floor(Date.now() / 1000),
-  ): number {
-    let evictedCount = 0;
-    for (const [code, record] of this.authorizationCodes.entries()) {
-      if (record.expiresAt <= nowSeconds) {
-        this.authorizationCodes.delete(code);
-        evictedCount++;
-      }
-    }
-    return evictedCount;
   }
 
   get clientsStore(): OAuthRegisteredClientsStore {
@@ -324,14 +301,13 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
 
       const code = randomBytes(32).toString('hex');
       const nowSeconds = Math.floor(Date.now() / 1000);
-      this.evictExpiredAuthorizationCodes(nowSeconds);
-      this.authorizationCodes.set(code, {
+      await this.tokenStore.saveAuthorizationCode({
         code,
         clientId: client.client_id,
         codeChallenge: params.codeChallenge,
         redirectUri: params.redirectUri,
         scopes: params.scopes && params.scopes.length > 0 ? params.scopes : ['mcp:tools'],
-        resource: params.resource,
+        resource: params.resource?.href,
         expiresAt: nowSeconds + 600,
       });
 
@@ -360,12 +336,8 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
     authorizationCode: string,
   ): Promise<string> {
     const nowSeconds = Math.floor(Date.now() / 1000);
-    this.evictExpiredAuthorizationCodes(nowSeconds);
-    const record = this.authorizationCodes.get(authorizationCode);
+    const record = await this.tokenStore.getAuthorizationCode(authorizationCode);
     if (!record || record.clientId !== client.client_id || record.expiresAt <= nowSeconds) {
-      if (record && record.expiresAt <= nowSeconds) {
-        this.authorizationCodes.delete(authorizationCode);
-      }
       throw new InvalidGrantError('Invalid or expired authorization code');
     }
     return record.codeChallenge;
@@ -379,9 +351,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
     resource?: URL,
   ): Promise<OAuthTokens> {
     const nowSeconds = Math.floor(Date.now() / 1000);
-    this.evictExpiredAuthorizationCodes(nowSeconds);
-    const record = this.authorizationCodes.get(authorizationCode);
-    this.authorizationCodes.delete(authorizationCode);
+    const record = await this.tokenStore.consumeAuthorizationCode(authorizationCode);
 
     if (!record || record.clientId !== client.client_id || record.expiresAt <= nowSeconds) {
       throw new InvalidGrantError('Invalid or expired authorization code');
@@ -391,11 +361,11 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
       throw new InvalidGrantError('redirect_uri does not match authorization request');
     }
 
-    const effectiveResource = (resource ?? record.resource)?.href ?? `${this.config.PUBLIC_URL}/mcp`;
+    const effectiveResource = resource?.href ?? record.resource ?? `${this.config.PUBLIC_URL}/mcp`;
     const accessToken = randomBytes(32).toString('hex');
     const refreshToken = randomBytes(32).toString('hex');
 
-    this.tokenStore.saveTokens(
+    await this.tokenStore.saveTokens(
       {
         token: accessToken,
         clientId: client.client_id,
@@ -427,7 +397,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
     scopes?: string[],
     resource?: URL,
   ): Promise<OAuthTokens> {
-    const existingRefresh = this.tokenStore.getRefreshToken(refreshToken);
+    const existingRefresh = await this.tokenStore.getRefreshToken(refreshToken);
     if (!existingRefresh || existingRefresh.clientId !== client.client_id) {
       throw new InvalidGrantError('Invalid or expired refresh token');
     }
@@ -443,7 +413,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
       nowSeconds + REFRESH_TOKEN_TTL_SECONDS,
     );
 
-    this.tokenStore.saveTokens(
+    await this.tokenStore.saveTokens(
       {
         token: newAccessToken,
         clientId: client.client_id,
@@ -470,7 +440,7 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
   }
 
   async verifyAccessToken(token: string): Promise<AuthInfo> {
-    const record = this.tokenStore.getAccessToken(token);
+    const record = await this.tokenStore.getAccessToken(token);
     if (!record) {
       throw new InvalidTokenError('Invalid or expired access token');
     }
@@ -487,6 +457,6 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
     client: OAuthClientInformationFull,
     request: OAuthTokenRevocationRequest,
   ): Promise<void> {
-    this.tokenStore.revokeToken(client.client_id, request.token);
+    await this.tokenStore.revokeToken(client.client_id, request.token);
   }
 }

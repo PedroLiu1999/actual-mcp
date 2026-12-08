@@ -221,6 +221,28 @@ describe('RedisTokenStore — Upstash Redis type compatibility & TTL expiration'
     nowMs += 60_000;
     expect(await fakeRedis.get('oauth:access:ttl-token')).toBeNull();
   });
+
+  it('enforces the 20-client DCR cap under concurrent saveClient calls across instances', async () => {
+    const fakeRedis = new FakeRedisClient();
+    const storeA = new RedisTokenStore(fakeRedis);
+    const storeB = new RedisTokenStore(fakeRedis);
+
+    for (let i = 0; i < 19; i++) {
+      await storeA.saveClient(makeClient(`client-${i}`));
+    }
+
+    const results = await Promise.allSettled([
+      storeA.saveClient(makeClient('concurrent-client-a')),
+      storeB.saveClient(makeClient('concurrent-client-b')),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(await storeA.getClientCount()).toBe(20);
+  });
 });
 
 describe('RedisRateLimitStore — distributed rate limiting across instances', () => {

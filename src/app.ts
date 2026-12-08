@@ -38,14 +38,18 @@ export interface CreateAppOptions {
   redisClient?: RedisClient;
 }
 
-export function createTokenRateLimiter(store?: Store) {
+function createRateLimiter(options: { windowMs: number; max: number; store?: Store }) {
   return rateLimit({
-    windowMs: 60 * 1000,
-    max: 30,
+    windowMs: options.windowMs,
+    max: options.max,
     standardHeaders: true,
     legacyHeaders: false,
-    ...(store ? { store } : {}),
+    ...(options.store ? { store: options.store } : {}),
   });
+}
+
+export function createTokenRateLimiter(store?: Store) {
+  return createRateLimiter({ windowMs: 60 * 1000, max: 30, store });
 }
 
 export function sanitizeClientMetadata(record: unknown): {
@@ -195,22 +199,18 @@ export function createApp({
   const createRateLimitStore = (prefix: string): Store | undefined =>
     activeRedisClient ? new RedisRateLimitStore({ redis: activeRedisClient, prefix }) : undefined;
 
-  const authorizePostLimiter = rateLimit({
+  const authorizePostLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
     max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    ...(activeRedisClient ? { store: createRateLimitStore('rl:authorize:') } : {}),
+    store: createRateLimitStore('rl:authorize:'),
   });
 
   app.post('/authorize', authorizePostLimiter);
 
-  const registerPostLimiter = rateLimit({
+  const registerPostLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
     max: 5,
-    standardHeaders: true,
-    legacyHeaders: false,
-    ...(activeRedisClient ? { store: createRateLimitStore('rl:register:') } : {}),
+    store: createRateLimitStore('rl:register:'),
   });
 
   app.post('/register', registerPostLimiter);

@@ -38,8 +38,4 @@ export function createVercelHandler(
   };
 }
 
-const defaultHandler = createVercelHandler();
-
-export default function handler(req: IncomingMessage, res: ServerResponse): void {
-  defaultHandler(req, res);
-}
+export default createVercelHandler();

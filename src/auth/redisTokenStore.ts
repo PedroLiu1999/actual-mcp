@@ -26,7 +26,6 @@ export interface RedisClient {
   pttl(key: string): Promise<number>;
   sadd<TData = string>(key: string, member: TData, ...members: TData[]): Promise<number>;
   scard(key: string): Promise<number>;
-  sismember<TData = string>(key: string, member: TData): Promise<0 | 1>;
 }
 
 const ACCESS_PREFIX = 'oauth:access:';
@@ -34,6 +33,7 @@ const REFRESH_PREFIX = 'oauth:refresh:';
 const CODE_PREFIX = 'oauth:code:';
 const CLIENT_PREFIX = 'oauth:client:';
 const CLIENTS_SET_KEY = 'oauth:clients';
+const CLIENTS_COUNT_KEY = 'oauth:clients:count';
 
 function parseRecord<T>(raw: unknown): T | undefined {
   if (raw === null || raw === undefined) {
@@ -109,8 +109,15 @@ export class RedisTokenStore implements TokenStore {
       throw new InvalidClientMetadataError('Client registration limit reached');
     }
 
+    const reservedCount = await this.redis.incr(CLIENTS_COUNT_KEY);
+    if (reservedCount > MAX_REGISTERED_CLIENTS) {
+      await this.redis.decr(CLIENTS_COUNT_KEY);
+      throw new InvalidClientMetadataError('Client registration limit reached');
+    }
+
     const setResult = await this.redis.set(clientKey, client, { nx: true });
     if (setResult === null) {
+      await this.redis.decr(CLIENTS_COUNT_KEY);
       throw new InvalidClientMetadataError('Cannot overwrite existing client registration');
     }
 

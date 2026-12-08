@@ -144,8 +144,4 @@ export class FakeRedisClient implements RedisClient {
   async scard(key: string): Promise<number> {
     return this.sets.get(key)?.size ?? 0;
   }
-
-  async sismember<TData = string>(key: string, member: TData): Promise<0 | 1> {
-    return this.sets.get(key)?.has(String(member)) ? 1 : 0;
-  }
 }

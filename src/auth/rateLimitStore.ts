@@ -6,11 +6,9 @@ import type {
 } from 'express-rate-limit';
 import type { RedisClient } from './redisTokenStore.js';
 
-let storeInstanceCounter = 0;
-
 export interface RedisRateLimitStoreOptions {
   redis: RedisClient;
-  prefix?: string;
+  prefix: string;
 }
 
 /**
@@ -24,7 +22,7 @@ export class RedisRateLimitStore implements Store {
 
   constructor(options: RedisRateLimitStoreOptions) {
     this.redis = options.redis;
-    this.prefix = options.prefix ?? `rl:${++storeInstanceCounter}:`;
+    this.prefix = options.prefix;
   }
 
   init(options: Options): void {

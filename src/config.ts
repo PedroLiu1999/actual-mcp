@@ -20,6 +20,11 @@ function isVercelEnv(env: NodeJS.ProcessEnv): boolean {
   return env.VERCEL === '1' || env.VERCEL === 'true';
 }
 
+function normalizeHttpsUrl(rawHost: string): string {
+  const trimmed = rawHost.trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 function resolveVercelPublicUrl(env: NodeJS.ProcessEnv): string | undefined {
   if (env.PUBLIC_URL && env.PUBLIC_URL.trim() !== '') {
     return env.PUBLIC_URL;
@@ -37,8 +42,7 @@ function resolveVercelPublicUrl(env: NodeJS.ProcessEnv): string | undefined {
     return undefined;
   }
 
-  const withProtocol = /^https?:\/\//i.test(rawHost) ? rawHost : `https://${rawHost}`;
-  return withProtocol.replace(/\/+$/, '');
+  return normalizeHttpsUrl(rawHost);
 }
 
 function resolveDataDir(env: NodeJS.ProcessEnv): string | undefined {
@@ -114,10 +118,8 @@ const configSchema = z.object({
     .optional()
     .transform((val, ctx) => {
       if (!val || val.trim() === '') return undefined;
-      const trimmed = val.trim().replace(/\/+$/, '');
-      const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
       try {
-        return new URL(withProtocol).hostname;
+        return new URL(normalizeHttpsUrl(val)).hostname;
       } catch {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

@@ -107,7 +107,7 @@ The setup wizard automates configuration:
 
 You can deploy `actual-mcp` to Vercel's serverless platform without provisioning a VPS or Docker host:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS,ACTUAL_ENCRYPTION_PASSWORD)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
 
 ### Prerequisites & setup
 
@@ -120,7 +120,7 @@ You can deploy `actual-mcp` to Vercel's serverless platform without provisioning
    - `ACTUAL_SYNC_ID`: Sync ID of the target budget (*Settings → Show advanced settings → Sync ID*).
    - `OAUTH_ADMIN_PASSWORD`: Strong passphrase for the `/authorize` consent screen.
    - `OAUTH_ALLOWED_REDIRECT_URIS`: Comma-separated allowed OAuth redirect URIs (copy-paste Google Gemini values below).
-   - `ACTUAL_ENCRYPTION_PASSWORD`: *(Optional)* End-to-end encryption password for your budget; leave empty if unencrypted.
+   - `ACTUAL_ENCRYPTION_PASSWORD`: *(Optional)* End-to-end encryption password for your budget. Not prompted during the one-click deploy so unencrypted budgets can deploy directly; if your budget uses end-to-end encryption, add it in **Vercel Project Settings → Environment Variables** after import and redeploy.
 
 ### Copy-paste Google Gemini redirect URIs
 

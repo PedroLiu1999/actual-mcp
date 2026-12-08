@@ -166,11 +166,14 @@ export function verifySecretConstantTime(candidate: string, expected: string): b
   return digestsMatch && candidate.length === expected.length;
 }
 
+const MAX_DYNAMIC_REDIRECT_URIS = 100;
+
 export class EmbeddedOAuthProvider implements OAuthServerProvider {
   private readonly config: AppConfig;
   private readonly store: OAuthRegisteredClientsStore;
   private readonly tokenStore: TokenStore;
   private readonly allowedRedirectUris: Set<string>;
+  private readonly dynamicRedirectUris = new Set<string>();
 
   constructor(config: AppConfig, tokenStore?: TokenStore) {
     this.config = config;
@@ -188,7 +191,10 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
         }
         return {
           client_id: clientId,
-          redirect_uris: Array.from(this.allowedRedirectUris),
+          redirect_uris: [
+            ...this.allowedRedirectUris,
+            ...this.dynamicRedirectUris,
+          ],
         };
       },
       registerClient: async (
@@ -258,9 +264,17 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
   recordCandidateRedirectUri(redirectUri: unknown): void {
     if (
       typeof redirectUri === 'string' &&
+      !this.allowedRedirectUris.has(redirectUri) &&
+      !this.dynamicRedirectUris.has(redirectUri) &&
       isAllowedRedirectUri(redirectUri, this.config.OAUTH_ALLOWED_REDIRECT_URIS)
     ) {
-      this.allowedRedirectUris.add(redirectUri);
+      if (this.dynamicRedirectUris.size >= MAX_DYNAMIC_REDIRECT_URIS) {
+        const oldest = this.dynamicRedirectUris.values().next().value;
+        if (oldest !== undefined) {
+          this.dynamicRedirectUris.delete(oldest);
+        }
+      }
+      this.dynamicRedirectUris.add(redirectUri);
     }
   }
 
@@ -359,6 +373,11 @@ export class EmbeddedOAuthProvider implements OAuthServerProvider {
 
     if (redirectUri !== undefined && redirectUri !== record.redirectUri) {
       throw new InvalidGrantError('redirect_uri does not match authorization request');
+    }
+
+    const effectiveRedirectUri = redirectUri ?? record.redirectUri;
+    if (!isAllowedRedirectUri(effectiveRedirectUri, this.config.OAUTH_ALLOWED_REDIRECT_URIS)) {
+      throw new InvalidGrantError('Redirect URI not allowed by server allowlist policy');
     }
 
     const effectiveResource = resource?.href ?? record.resource ?? `${this.config.PUBLIC_URL}/mcp`;

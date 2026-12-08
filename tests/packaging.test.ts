@@ -265,10 +265,11 @@ describe('Packaging & deployment artifacts', () => {
       'ACTUAL_SYNC_ID',
       'OAUTH_ADMIN_PASSWORD',
       'OAUTH_ALLOWED_REDIRECT_URIS',
-      'ACTUAL_ENCRYPTION_PASSWORD',
     ]) {
       expect(envList).toContain(requiredKey);
     }
+    expect(envList).not.toContain('ACTUAL_ENCRYPTION_PASSWORD');
+    expect(readme).toContain('ACTUAL_ENCRYPTION_PASSWORD');
 
     expect(readme).toContain('https://oauth-redirect.googleusercontent.com/r/');
     expect(readme).toContain('https://oauth-redirect.googleusercontent.com/a/');

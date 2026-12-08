@@ -290,6 +290,8 @@ Once your server is live (either on Vercel at `https://<your-app>.vercel.app` or
    - On the consent screen, enter your `OAUTH_ADMIN_PASSWORD` and select **Approve Access**.
 4. The client completes the PKCE token exchange and receives an access token. Your AI client can now invoke Actual Budget tools.
 
+**Google Gemini**: first make sure `OAUTH_ALLOWED_REDIRECT_URIS` contains the Gemini callback prefixes above and that `https://actual-mcp.yourdomain.com/.well-known/oauth-authorization-server` returns `200` with a `registration_endpoint`. Then open [gemini.google.com](https://gemini.google.com) → **Settings → Connected Apps → Add a custom app**, enter `https://actual-mcp.yourdomain.com/mcp`, and leave OAuth Client ID and Client secret empty (Gemini registers itself via `POST /register`). Approve access on the consent screen with `OAUTH_ADMIN_PASSWORD`. Use [Gemini Developer Mode](https://gemini.google.com/devmode) to inspect the Event Log if something fails.
+
 ---
 
 ## Local development and verification

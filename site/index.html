@@ -391,8 +391,9 @@
             <div role="tabpanel" id="panel-gemini" aria-labelledby="tab-gemini" hidden="until-found">
               <div class="panel-inner">
                 <h3>Connect Google Gemini</h3>
+                <p class="setup-note">Requires a personal Google Account (18+) with Gemini Apps Activity on, and a publicly reachable <code>https://</code> server URL.</p>
                 <ol class="setup-steps">
-                  <li>Set <code>OAUTH_ALLOWED_REDIRECT_URIS</code> to include Google Gemini callback URIs (production, sandbox, test, and Vertex AI):</li>
+                  <li>On your server, set <code>OAUTH_ALLOWED_REDIRECT_URIS</code> to include the Google Gemini callback prefixes (production, sandbox, test, and Vertex AI), then restart or redeploy:</li>
                 </ol>
                 <div class="code-snippet">
                   <div class="code-snippet-bar">
@@ -407,7 +408,16 @@
                   </div>
                   <pre role="region" aria-label="Google Gemini redirect URIs" tabindex="0"><code id="gemini-uris">http://localhost,http://127.0.0.1,https://oauth-redirect.googleusercontent.com/r/,https://oauth-redirect.googleusercontent.com/a/,https://oauth-redirect-sandbox.googleusercontent.com/r/,https://oauth-redirect-sandbox.googleusercontent.com/a/,https://oauth-redirect-test.googleusercontent.com/r/,https://oauth-redirect-test.googleusercontent.com/a/,https://vertexaisearch.cloud.google.com/oauth-redirect</code></pre>
                 </div>
+                <ol class="setup-steps" start="2">
+                  <li>Check discovery: <code>https://&lt;your-domain&gt;/.well-known/oauth-authorization-server</code> must return <code>200</code> with a <code>registration_endpoint</code> (Gemini requires it).</li>
+                  <li>Open <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">gemini.google.com</a> &rarr; <strong>Settings &rarr; Connected Apps &rarr; Add a custom app</strong>.</li>
+                  <li>Enter your MCP server URL, <code>https://&lt;your-domain&gt;/mcp</code>. Leave OAuth Client ID and Client secret empty: Gemini registers itself through <code>POST /register</code>.</li>
+                  <li>Gemini opens <code>/authorize</code> in your browser. Enter your <code>OAUTH_ADMIN_PASSWORD</code> and select <strong>Approve Access</strong>.</li>
+                  <li>Try it: mention the app (<code>@AppName</code>) and ask <em>&ldquo;List my Actual Budget accounts.&rdquo;</em> Write tools show a confirmation card before they run.</li>
+                </ol>
+                <p class="setup-note"><strong>Troubleshooting:</strong> use <a href="https://gemini.google.com/devmode" target="_blank" rel="noopener noreferrer">Gemini Developer Mode</a> (<code>gemini.google.com/devmode</code>) to see the Event Log of every request. If registration fails with a redirect URI error, the callback prefix is missing from <code>OAUTH_ALLOWED_REDIRECT_URIS</code>. For Vertex AI / Gemini Enterprise, the <code>vertexaisearch.cloud.google.com</code> entry covers the callback.</p>
                 <p class="setup-note"><strong>Cloudflare WAF note:</strong> Google Gemini sends outbound MCP requests with <code>User-Agent: Google</code>. Ensure Cloudflare Bot Fight Mode does not challenge <code>/mcp</code>, <code>/authorize</code>, <code>/token</code>, <code>/revoke</code>, <code>/register</code>, or <code>/.well-known/*</code>.</p>
+                <p class="setup-note"><a href="./docs/connecting-ai-clients.html">Full connection guide &rarr;</a></p>
               </div>
             </div>
 

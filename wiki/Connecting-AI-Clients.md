@@ -32,9 +32,24 @@ Authentication is handled by the **Embedded OAuth Server** using **OAuth 2.1**, 
 https://oauth-redirect.googleusercontent.com/r/,https://oauth-redirect.googleusercontent.com/a/,https://oauth-redirect-sandbox.googleusercontent.com/r/,https://oauth-redirect-sandbox.googleusercontent.com/a/,https://oauth-redirect-test.googleusercontent.com/r/,https://oauth-redirect-test.googleusercontent.com/a/,https://vertexaisearch.cloud.google.com/oauth-redirect
 ```
 
-2. In Google Gemini, add a custom MCP connector with URL `https://<your-domain>/mcp`.
-3. Gemini automatically registers via `POST /register` and opens `/authorize` in your browser.
-4. Enter your `OAUTH_ADMIN_PASSWORD` and approve access.
+   Restart (Docker) or redeploy (Vercel) after changing it.
+
+2. Verify discovery. `https://<your-domain>/.well-known/oauth-authorization-server` must return `200 OK` with a `registration_endpoint`; Gemini requires it:
+
+```bash
+curl -s https://<your-domain>/.well-known/oauth-authorization-server | jq .registration_endpoint
+```
+
+3. Open [gemini.google.com](https://gemini.google.com) (personal Google Account, 18+, Gemini Apps Activity on) and go to **Settings → Connected Apps → Add a custom app**.
+4. Enter the MCP server URL `https://<your-domain>/mcp`. Leave **OAuth Client ID** and **Client secret** empty: Gemini registers itself via `POST /register` (RFC 7591). Only use **Show more** to enter static credentials if you disabled dynamic registration.
+5. Gemini opens `/authorize` in your browser. Enter your `OAUTH_ADMIN_PASSWORD` and select **Approve Access**.
+6. Test it: mention the app (`@AppName`) and ask *"List my Actual Budget accounts."* Write tools show Gemini's confirmation card before they run. Once connected on the web, the app also works in the Gemini mobile app.
+
+> **Debugging:** Use [Gemini Developer Mode](https://gemini.google.com/devmode) (`gemini.google.com/devmode`) → **+ Create new** → **Connect to an MCP server** for an **Event Log** of every JSON-RPC request, plus a **Tool Schemas** tab with **Sync schema**.
+>
+> **Vertex AI / Gemini Enterprise:** connect your server in Google Cloud; the `https://vertexaisearch.cloud.google.com/oauth-redirect` entry above covers its callback.
+>
+> **Menu names** follow [Google's current documentation](https://support.google.com/gemini/answer/17209137) and may change.
 
 > **Cloudflare Tip:** Google Gemini sends requests with `User-Agent: Google`. Make sure Cloudflare Bot Fight Mode or WAF does not challenge `/mcp`, `/authorize`, `/token`, `/revoke`, `/register`, or `/.well-known/*`.
 

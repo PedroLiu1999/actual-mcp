@@ -15,7 +15,7 @@
 
 <br />
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
 
 </div>
 
@@ -113,12 +113,12 @@ The setup wizard automates configuration:
 
 You can deploy `actual-mcp` to Vercel's serverless platform without provisioning a VPS or Docker host:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPedroLiu1999%2Factual-mcp&project-name=actual-mcp&repository-name=actual-mcp&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&env=ACTUAL_SERVER_URL,ACTUAL_PASSWORD,ACTUAL_SYNC_ID,OAUTH_ADMIN_PASSWORD,OAUTH_ALLOWED_REDIRECT_URIS)
 
 ### Prerequisites & setup
 
 1. **Publicly reachable HTTPS Sync Server**: `ACTUAL_SERVER_URL` must be publicly reachable over `https://` from Vercel's serverless runtime (for example, a hosted Actual instance or an `actual-server` exposed via Cloudflare Tunnel). Private `localhost` or `host.docker.internal` addresses will not work on Vercel.
-2. **Upstash Redis (auto-provisioned)**: The Deploy Button prompts you to attach a free-tier Upstash Redis integration from the Vercel Marketplace (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) to persist OAuth tokens, registered clients, authorization codes, and rate-limit counters across serverless instances.
+2. **Upstash Redis (auto-provisioned)**: The Deploy Button prompts you to attach a free-tier Upstash Redis integration from the Vercel Marketplace (`UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, or Vercel Marketplace's `KV_REST_API_URL`/`KV_REST_API_TOKEN` which are accepted automatically) to persist OAuth tokens, registered clients, authorization codes, and rate-limit counters across serverless instances.
 3. **Zero-config `PUBLIC_URL` and `/tmp` cache**: Leave `PUBLIC_URL` and `DATA_DIR` unset on Vercel—`PUBLIC_URL` is automatically derived from your Vercel deployment URL (set `PUBLIC_URL` explicitly only if you bind a custom domain), and `DATA_DIR` defaults to `/tmp`.
 4. **Prompted environment variables**:
    - `ACTUAL_SERVER_URL`: Public HTTPS URL of your Actual Budget Sync Server.
@@ -153,8 +153,8 @@ To configure environment variables manually, copy `.env.example` to `.env`. Alte
 | `DATA_DIR` | Yes (Docker) / No (Vercel) | `/data` (Docker) / `/tmp` (Vercel) | Directory storing the **Budget Cache** (`budget-cache/`) and, in file-backed mode, `oauth-tokens.json`. |
 | `OAUTH_ADMIN_PASSWORD` | Yes | - | Admin passphrase required on the HTML consent page (`GET /authorize`) to approve an OAuth grant. |
 | `OAUTH_ALLOWED_REDIRECT_URIS` | No | `http://localhost,http://127.0.0.1` | Comma-separated list of allowed OAuth redirect URIs. Loopback ports match dynamically per RFC 8252. Code default is strictly loopback; configure remote client callbacks (such as Google Gemini) explicitly. |
-| `UPSTASH_REDIS_REST_URL` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST URL for the Redis **Token Store** and distributed rate limiting (auto-provisioned via Vercel Marketplace). |
-| `UPSTASH_REDIS_REST_TOKEN` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST token paired with `UPSTASH_REDIS_REST_URL`. |
+| `UPSTASH_REDIS_REST_URL` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST URL for the Redis **Token Store** and distributed rate limiting (auto-provisioned via Vercel Marketplace; `KV_REST_API_URL` is also accepted automatically). |
+| `UPSTASH_REDIS_REST_TOKEN` | Yes (Vercel) / No (Docker) | - | Upstash Redis REST token paired with `UPSTASH_REDIS_REST_URL` (`KV_REST_API_TOKEN` is also accepted automatically). |
 | `ACTUAL_SERVER_URL` | Yes | - | URL of your self-hosted Actual Budget sync server (for example, `http://host.docker.internal:5006` in Docker or a public `https://` URL on Vercel). |
 | `ACTUAL_PASSWORD` | Yes | - | Password used to authenticate with your Actual Budget sync server. |
 | `ACTUAL_SYNC_ID` | Yes | - | Sync ID of the target budget. Find this in Actual Budget under *Settings → Show advanced settings → Sync ID*. |

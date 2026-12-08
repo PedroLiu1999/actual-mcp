@@ -134,7 +134,7 @@ const configSchema = z.object({
 
   if (data.IS_VERCEL && (!hasUrl || !hasToken)) {
     const message =
-      'Upstash Redis credentials (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) are required on Vercel. Attach Upstash Redis via `vercel install upstash` or the Vercel Marketplace.';
+      'Upstash Redis credentials (UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN or KV_REST_API_URL/KV_REST_API_TOKEN) are required on Vercel. Attach Upstash Redis via `vercel install upstash` or the Vercel Marketplace.';
     if (!hasUrl) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -175,6 +175,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     IS_VERCEL: isVercelEnv(env),
     DATA_DIR: resolveDataDir(env),
     PUBLIC_URL: resolveVercelPublicUrl(env),
+    UPSTASH_REDIS_REST_URL:
+      env.UPSTASH_REDIS_REST_URL?.trim() || env.KV_REST_API_URL?.trim() || undefined,
+    UPSTASH_REDIS_REST_TOKEN:
+      env.UPSTASH_REDIS_REST_TOKEN?.trim() || env.KV_REST_API_TOKEN?.trim() || undefined,
   });
   if (!result.success) {
     const details = result.error.issues

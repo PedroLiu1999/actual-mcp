@@ -250,11 +250,22 @@ describe('Packaging & deployment artifacts', () => {
     );
 
     const storesParam = deployUrl.searchParams.get('stores') ?? '';
-    const hasUpstashStore =
-      storesParam.includes('upstash') && storesParam.includes('upstash-kv');
-    const hasUpstashIntegrationSlug =
-      deployUrl.searchParams.get('integrationSlug') === 'upstash';
-    expect(hasUpstashStore || hasUpstashIntegrationSlug).toBe(true);
+    const stores = JSON.parse(storesParam) as Array<{
+      type?: string;
+      integrationSlug?: string;
+      productSlug?: string;
+      protocol?: string;
+    }>;
+    expect(stores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'integration',
+          integrationSlug: 'upstash',
+          productSlug: 'upstash-kv',
+          protocol: 'storage',
+        }),
+      ]),
+    );
 
     const envList = (deployUrl.searchParams.get('env') ?? '')
       .split(',')

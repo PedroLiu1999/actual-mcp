@@ -210,5 +210,29 @@ describe('loadConfig', () => {
       const { VERCEL_URL: _v, ...withoutUrls } = validVercelEnv;
       expect(() => loadConfig(withoutUrls)).toThrow(/Invalid startup configuration.*PUBLIC_URL/s);
     });
+
+    it('accepts KV_REST_API_URL and KV_REST_API_TOKEN fallback on Vercel and prefers UPSTASH_REDIS_REST_* when both are set', () => {
+      const {
+        UPSTASH_REDIS_REST_URL: _u,
+        UPSTASH_REDIS_REST_TOKEN: _t,
+        ...withoutUpstash
+      } = validVercelEnv;
+
+      const kvConfig = loadConfig({
+        ...withoutUpstash,
+        KV_REST_API_URL: 'https://kv-fallback.upstash.io/',
+        KV_REST_API_TOKEN: 'kv-fallback-token',
+      });
+      expect(kvConfig.UPSTASH_REDIS_REST_URL).toBe('https://kv-fallback.upstash.io');
+      expect(kvConfig.UPSTASH_REDIS_REST_TOKEN).toBe('kv-fallback-token');
+
+      const preferredConfig = loadConfig({
+        ...validVercelEnv,
+        KV_REST_API_URL: 'https://kv-fallback.upstash.io',
+        KV_REST_API_TOKEN: 'kv-fallback-token',
+      });
+      expect(preferredConfig.UPSTASH_REDIS_REST_URL).toBe(validVercelEnv.UPSTASH_REDIS_REST_URL);
+      expect(preferredConfig.UPSTASH_REDIS_REST_TOKEN).toBe(validVercelEnv.UPSTASH_REDIS_REST_TOKEN);
+    });
   });
 });

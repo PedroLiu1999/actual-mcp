@@ -29,7 +29,6 @@ import {
 import { FileTokenStore } from './auth/tokenStore.js';
 import type { AppConfig } from './config.js';
 import type { BudgetGateway } from './gateway/types.js';
-import { BRAND_ICON_DATA_URI } from './mcp/icon.js';
 import { createMcpServer } from './mcp/server.js';
 
 export interface CreateAppOptions {

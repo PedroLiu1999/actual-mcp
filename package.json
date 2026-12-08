@@ -9,9 +9,10 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preversion": "npm run typecheck && npm test",
+    "preversion": "npm run lint && npm run typecheck && npm test",
     "start": "node dist/index.js"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/express": "^5.0.0",
     "@types/node": "^22.13.0",
     "@types/supertest": "^6.0.2",

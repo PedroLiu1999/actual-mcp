@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Express } from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -10,7 +9,6 @@ import {
   createActualBudgetGateway,
   type ActualApiAdapter,
 } from '../src/gateway/actualBudgetGateway.js';
-import { EntityResolutionError } from '../src/gateway/resolver.js';
 import type { BudgetGateway, BudgetReadiness } from '../src/gateway/types.js';
 import { issueBearerToken } from './helpers/auth.js';
 

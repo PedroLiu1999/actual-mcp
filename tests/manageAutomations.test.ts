@@ -8,7 +8,6 @@ import { loadConfig, type AppConfig } from '../src/config.js';
 import {
   createActualBudgetGateway,
   type ActualApiAdapter,
-  type ActualRuleRecord,
   type ActualScheduleRecord,
 } from '../src/gateway/actualBudgetGateway.js';
 import { EntityResolutionError } from '../src/gateway/resolver.js';

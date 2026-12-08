@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import type { BudgetGateway } from '../src/gateway/types.js';
+import { FakeRedisClient } from './helpers/fakeRedis.js';
 
 function createStubGateway(): BudgetGateway {
   return {
@@ -1411,6 +1412,505 @@ describe('Embedded OAuth 2.1 Server & Protected Resource at HTTP seam', () => {
       } finally {
         dateSpy.mockRestore();
       }
+    });
+  });
+
+  describe('Cross-instance OAuth 2.1 & distributed rate limiting with Redis', () => {
+    it('completes DCR, /authorize on Instance A -> /token, /mcp, refresh_token, and /revoke on Instance B', async () => {
+      const fakeRedis = new FakeRedisClient();
+      const instanceA = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+      const instanceB = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+
+      const redirectUri = 'https://oauth-redirect.googleusercontent.com/r/gemini-cross-1';
+      const registerRes = await request(instanceA)
+        .post('/register')
+        .set('Host', 'mcp.example.com')
+        .set('Content-Type', 'application/json')
+        .send({
+          client_name: 'Gemini Cross-Instance',
+          redirect_uris: [redirectUri],
+          token_endpoint_auth_method: 'none',
+        });
+
+      expect(registerRes.status).toBe(201);
+      const clientId = registerRes.body.client_id as string;
+
+      const codeVerifier = 'cross-instance-pkce-verifier-with-sufficient-entropy-123456';
+      const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
+
+      const authRes = await request(instanceA)
+        .post('/authorize')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          response_type: 'code',
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          code_challenge: codeChallenge,
+          code_challenge_method: 'S256',
+          state: 'cross-state-1',
+          password: 'correct-horse-battery-staple',
+        });
+
+      expect(authRes.status).toBe(302);
+      const code = new URL(authRes.headers.location).searchParams.get('code')!;
+      expect(code).toBeTruthy();
+
+      const tokenRes = await request(instanceB)
+        .post('/token')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          grant_type: 'authorization_code',
+          client_id: clientId,
+          code,
+          code_verifier: codeVerifier,
+          redirect_uri: redirectUri,
+        });
+
+      expect(tokenRes.status).toBe(200);
+      const accessToken1 = tokenRes.body.access_token as string;
+      const refreshToken = tokenRes.body.refresh_token as string;
+      expect(accessToken1).toBeTruthy();
+      expect(refreshToken).toBeTruthy();
+
+      const mcpRes = await request(instanceB)
+        .post('/mcp')
+        .set('Host', 'mcp.example.com')
+        .set('Authorization', `Bearer ${accessToken1}`)
+        .set('Accept', 'application/json, text/event-stream')
+        .set('Content-Type', 'application/json')
+        .send({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-11-25',
+            capabilities: {},
+            clientInfo: { name: 'gemini', version: '1.0.0' },
+          },
+        });
+      expect(mcpRes.status).toBe(200);
+
+      const refreshRes = await request(instanceB)
+        .post('/token')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          grant_type: 'refresh_token',
+          client_id: clientId,
+          refresh_token: refreshToken,
+        });
+      expect(refreshRes.status).toBe(200);
+      const accessToken2 = refreshRes.body.access_token as string;
+      expect(accessToken2).toBeTruthy();
+      expect(accessToken2).not.toBe(accessToken1);
+
+      const revokeRes = await request(instanceB)
+        .post('/revoke')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          client_id: clientId,
+          token: accessToken2,
+        });
+      expect(revokeRes.status).toBe(200);
+
+      const rejectedMcp = await request(instanceA)
+        .post('/mcp')
+        .set('Host', 'mcp.example.com')
+        .set('Authorization', `Bearer ${accessToken2}`)
+        .set('Accept', 'application/json, text/event-stream')
+        .set('Content-Type', 'application/json')
+        .send({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-11-25',
+            capabilities: {},
+            clientInfo: { name: 'gemini', version: '1.0.0' },
+          },
+        });
+      expect(rejectedMcp.status).toBe(401);
+
+      const revokeRefreshRes = await request(instanceB)
+        .post('/revoke')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          client_id: clientId,
+          token: refreshToken,
+        });
+      expect(revokeRefreshRes.status).toBe(200);
+
+      const rejectedRefresh = await request(instanceA)
+        .post('/token')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          grant_type: 'refresh_token',
+          client_id: clientId,
+          refresh_token: refreshToken,
+        });
+      expect(rejectedRefresh.status).toBe(400);
+      expect(rejectedRefresh.body.error).toBe('invalid_grant');
+    });
+
+    it('enforces 20-client DCR cap and single-use / expiring authorization codes across instances', async () => {
+      let nowMs = 1700000000000;
+      const dateSpy = vi.spyOn(Date, 'now').mockImplementation(() => nowMs);
+      const fakeRedis = new FakeRedisClient(() => nowMs);
+
+      try {
+        const instanceA = createApp({
+          config,
+          budgetGateway: createStubGateway(),
+          redisClient: fakeRedis,
+        });
+        const instanceB = createApp({
+          config,
+          budgetGateway: createStubGateway(),
+          redisClient: fakeRedis,
+        });
+
+        for (let i = 1; i <= 20; i++) {
+          const target = i % 2 === 1 ? instanceA : instanceB;
+          const res = await request(target)
+            .post('/register')
+            .set('Host', 'mcp.example.com')
+            .set('X-Forwarded-For', `198.51.100.${i}`)
+            .set('Content-Type', 'application/json')
+            .send({
+              client_name: `Client ${i}`,
+              redirect_uris: ['http://localhost:54321/callback'],
+              token_endpoint_auth_method: 'none',
+            });
+          expect(res.status, `Expected 201 for client ${i}`).toBe(201);
+        }
+
+        const capRes = await request(instanceB)
+          .post('/register')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', '198.51.100.21')
+          .set('Content-Type', 'application/json')
+          .send({
+            client_name: 'Client 21',
+            redirect_uris: ['http://localhost:54321/callback'],
+            token_endpoint_auth_method: 'none',
+          });
+        expect(capRes.status).toBe(400);
+        expect(capRes.body.error).toBe('invalid_client_metadata');
+
+        const verifier = 'single-use-verifier-with-sufficient-entropy-1234567890';
+        const challenge = createHash('sha256').update(verifier).digest('base64url');
+        const redirectUri = 'http://localhost:54321/callback';
+
+        const auth1 = await request(instanceA)
+          .post('/authorize')
+          .set('Host', 'mcp.example.com')
+          .type('form')
+          .send({
+            response_type: 'code',
+            client_id: 'on-the-fly-client',
+            redirect_uri: redirectUri,
+            code_challenge: challenge,
+            code_challenge_method: 'S256',
+            password: 'correct-horse-battery-staple',
+          });
+        expect(auth1.status).toBe(302);
+        const code1 = new URL(auth1.headers.location).searchParams.get('code')!;
+
+        const exchangeOk = await request(instanceB)
+          .post('/token')
+          .set('Host', 'mcp.example.com')
+          .type('form')
+          .send({
+            grant_type: 'authorization_code',
+            client_id: 'on-the-fly-client',
+            code: code1,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+          });
+        expect(exchangeOk.status).toBe(200);
+
+        const replayFail = await request(instanceA)
+          .post('/token')
+          .set('Host', 'mcp.example.com')
+          .type('form')
+          .send({
+            grant_type: 'authorization_code',
+            client_id: 'on-the-fly-client',
+            code: code1,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+          });
+        expect(replayFail.status).toBe(400);
+        expect(replayFail.body.error).toBe('invalid_grant');
+
+        const auth2 = await request(instanceA)
+          .post('/authorize')
+          .set('Host', 'mcp.example.com')
+          .type('form')
+          .send({
+            response_type: 'code',
+            client_id: 'on-the-fly-client',
+            redirect_uri: redirectUri,
+            code_challenge: challenge,
+            code_challenge_method: 'S256',
+            password: 'correct-horse-battery-staple',
+          });
+        expect(auth2.status).toBe(302);
+        const code2 = new URL(auth2.headers.location).searchParams.get('code')!;
+
+        nowMs += 601 * 1000;
+
+        const expiredRes = await request(instanceB)
+          .post('/token')
+          .set('Host', 'mcp.example.com')
+          .type('form')
+          .send({
+            grant_type: 'authorization_code',
+            client_id: 'on-the-fly-client',
+            code: code2,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+          });
+        expect(expiredRes.status).toBe(400);
+        expect(expiredRes.body.error).toBe('invalid_grant');
+      } finally {
+        dateSpy.mockRestore();
+      }
+    });
+
+    it('supports on-the-fly public client redirect URI matching across instances', async () => {
+      const fakeRedis = new FakeRedisClient();
+      const instanceA = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+      const instanceB = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+
+      const dynamicRedirectUri = 'https://oauth-redirect.googleusercontent.com/r/gemini-unregistered-42';
+      const verifier = 'unregistered-public-client-verifier-with-entropy-12345';
+      const challenge = createHash('sha256').update(verifier).digest('base64url');
+
+      const authRes = await request(instanceA)
+        .post('/authorize')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          response_type: 'code',
+          client_id: 'unregistered-gemini-client',
+          redirect_uri: dynamicRedirectUri,
+          code_challenge: challenge,
+          code_challenge_method: 'S256',
+          password: 'correct-horse-battery-staple',
+        });
+
+      expect(authRes.status).toBe(302);
+      const code = new URL(authRes.headers.location).searchParams.get('code')!;
+
+      const tokenRes = await request(instanceB)
+        .post('/token')
+        .set('Host', 'mcp.example.com')
+        .type('form')
+        .send({
+          grant_type: 'authorization_code',
+          client_id: 'unregistered-gemini-client',
+          code,
+          code_verifier: verifier,
+          redirect_uri: dynamicRedirectUri,
+        });
+
+      expect(tokenRes.status).toBe(200);
+      expect(tokenRes.body.access_token).toBeTruthy();
+    });
+
+    it('shares rate limits across instances for /authorize, /register, /token, and /revoke when Redis is configured, and keeps in-memory rate limits when Redis is not configured', async () => {
+      const fakeRedis = new FakeRedisClient();
+      const instanceA = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+      const instanceB = createApp({
+        config,
+        budgetGateway: createStubGateway(),
+        redisClient: fakeRedis,
+      });
+
+      // /authorize: max 10 across A and B
+      const authIp = '203.0.113.101';
+      for (let i = 1; i <= 10; i++) {
+        const target = i <= 5 ? instanceA : instanceB;
+        const res = await request(target)
+          .post('/authorize')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', authIp)
+          .type('form')
+          .send({
+            response_type: 'code',
+            client_id: 'gemini-client',
+            redirect_uri: 'http://localhost:54321/callback',
+            code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+            code_challenge_method: 'S256',
+            password: 'wrong-password',
+          });
+        expect(res.status).toBe(401);
+      }
+      const authBlocked = await request(instanceB)
+        .post('/authorize')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', authIp)
+        .type('form')
+        .send({
+          response_type: 'code',
+          client_id: 'gemini-client',
+          redirect_uri: 'http://localhost:54321/callback',
+          code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+          code_challenge_method: 'S256',
+          password: 'wrong-password',
+        });
+      expect(authBlocked.status).toBe(429);
+
+      // /register: max 5 across A and B
+      const registerIp = '203.0.113.102';
+      for (let i = 1; i <= 5; i++) {
+        const target = i <= 3 ? instanceA : instanceB;
+        const res = await request(target)
+          .post('/register')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', registerIp)
+          .set('Content-Type', 'application/json')
+          .send({
+            client_name: `RL Client ${i}`,
+            redirect_uris: ['http://localhost:54321/callback'],
+            token_endpoint_auth_method: 'none',
+          });
+        expect(res.status).toBe(201);
+      }
+      const registerBlocked = await request(instanceB)
+        .post('/register')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', registerIp)
+        .set('Content-Type', 'application/json')
+        .send({
+          client_name: 'RL Client 6',
+          redirect_uris: ['http://localhost:54321/callback'],
+          token_endpoint_auth_method: 'none',
+        });
+      expect(registerBlocked.status).toBe(429);
+
+      // /token: max 30 across A and B
+      const tokenIp = '203.0.113.103';
+      for (let i = 1; i <= 30; i++) {
+        const target = i <= 15 ? instanceA : instanceB;
+        const res = await request(target)
+          .post('/token')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', tokenIp)
+          .type('form')
+          .send({
+            grant_type: 'authorization_code',
+            client_id: 'gemini-client',
+            code: `bad-code-${i}`,
+            redirect_uri: 'http://localhost:54321/callback',
+          });
+        expect(res.status).toBe(400);
+      }
+      const tokenBlocked = await request(instanceB)
+        .post('/token')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', tokenIp)
+        .type('form')
+        .send({
+          grant_type: 'authorization_code',
+          client_id: 'gemini-client',
+          code: 'bad-code-31',
+          redirect_uri: 'http://localhost:54321/callback',
+        });
+      expect(tokenBlocked.status).toBe(429);
+
+      // /revoke: max 30 across A and B
+      const revokeIp = '203.0.113.104';
+      for (let i = 1; i <= 30; i++) {
+        const target = i <= 15 ? instanceA : instanceB;
+        const res = await request(target)
+          .post('/revoke')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', revokeIp)
+          .type('form')
+          .send({
+            client_id: 'gemini-client',
+            token: `tok-${i}`,
+          });
+        expect(res.status).toBe(200);
+      }
+      const revokeBlocked = await request(instanceB)
+        .post('/revoke')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', revokeIp)
+        .type('form')
+        .send({
+          client_id: 'gemini-client',
+          token: 'tok-31',
+        });
+      expect(revokeBlocked.status).toBe(429);
+
+      // Non-Redis mode uses independent in-memory rate limiters per instance
+      const localA = createApp({ config, budgetGateway: createStubGateway() });
+      const localB = createApp({ config, budgetGateway: createStubGateway() });
+      const localIp = '203.0.113.105';
+      for (let i = 1; i <= 5; i++) {
+        const res = await request(localA)
+          .post('/register')
+          .set('Host', 'mcp.example.com')
+          .set('X-Forwarded-For', localIp)
+          .set('Content-Type', 'application/json')
+          .send({
+            client_name: `Local Client ${i}`,
+            redirect_uris: ['http://localhost:54321/callback'],
+            token_endpoint_auth_method: 'none',
+          });
+        expect(res.status).toBe(201);
+      }
+      const localABlocked = await request(localA)
+        .post('/register')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', localIp)
+        .set('Content-Type', 'application/json')
+        .send({
+          client_name: 'Local Client 6',
+          redirect_uris: ['http://localhost:54321/callback'],
+          token_endpoint_auth_method: 'none',
+        });
+      expect(localABlocked.status).toBe(429);
+
+      const localBAllowed = await request(localB)
+        .post('/register')
+        .set('Host', 'mcp.example.com')
+        .set('X-Forwarded-For', localIp)
+        .set('Content-Type', 'application/json')
+        .send({
+          client_name: 'Local B Client 1',
+          redirect_uris: ['http://localhost:54321/callback'],
+          token_endpoint_auth_method: 'none',
+        });
+      expect(localBAllowed.status).toBe(201);
     });
   });
 });
